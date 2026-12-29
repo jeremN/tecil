@@ -1,0 +1,159 @@
+// Bout en bout : un vrai OpenWriter, un vrai client MCP, un vrai navigateur. `npm run e2e`
+// Utilise Chrome installé sur la machine, ou CHROME_PATH. CAPTURES=dossier garde des images.
+import assert from 'node:assert/strict';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { chromium } from 'playwright-core';
+
+const NAME = 'openwriter-plugin-tecil';
+const PORT = 5077;
+const base = `http://localhost:${PORT}`;
+const data = mkdtempSync(join(tmpdir(), 'tecil-'));
+const captures = process.env.CAPTURES;
+
+const installed = join(data, 'plugins/node_modules', NAME);
+mkdirSync(installed, { recursive: true });
+cpSync('package.json', join(installed, 'package.json'));
+cpSync('dist', join(installed, 'dist'), { recursive: true });
+
+const ARTICLE = `Tester un agent, ce n'est pas tester une fonction.
+
+La plupart des équipes **testent leurs agents** comme du code classique. Elles écrivent une entrée, vérifient une sortie, et passent à la suite.
+
+## Le piège
+
+Un agent qui passe ses tests est un agent fiable. C’est ce que 90 % des équipes pensent, et c'est assez faux pour la bonne raison que les tests ne vérifient que le résultat.
+
+- Le coût dérive
+- La latence aussi
+
+Les tests vérifient un résultat, pas la façon d'y arriver.`;
+
+async function start() {
+  const client = new Client({ name: 'tecil-e2e', version: '1' });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['node_modules/openwriter/dist/bin/pad.js', '--port', String(PORT), '--no-open'],
+      env: { ...process.env, OW_DATA_DIR: data },
+      stderr: 'ignore',
+    }),
+  );
+  await until(async () => (await fetch(`${base}/api/plugins`).catch(() => null))?.ok, 'serveur démarré');
+  return client;
+}
+
+async function until(fn, what, ms = 8000) {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) if (await fn()) return;
+  assert.fail(`Délai dépassé : ${what}`);
+}
+
+const post = (path, body) =>
+  fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+
+let client = await start();
+let browser;
+try {
+  assert.equal((await post('/api/plugins/enable', { name: NAME })).success, true);
+  await client.close();
+  await until(async () => !(await fetch(`${base}/api/plugins`).catch(() => null)), 'serveur arrêté');
+  client = await start(); // OpenWriter ne sert l'interface d'un plugin qu'au démarrage suivant son activation
+  const call = async (name, args = {}) => (await client.callTool({ name, arguments: args })).content.map((c) => c.text).join('\n');
+  const ok = (label) => console.log(`✓ ${label}`);
+
+  const { tools } = await client.listTools();
+  for (const t of ['add_remarks', 'list_remarks']) assert(tools.some((x) => x.name === t), t);
+  ok("l'agent voit les deux outils");
+
+  await call('create_document', { title: 'Tester ses agents', content_type: 'document' });
+  const docId = /\b[0-9a-f]{8}\b/.exec((await call('list_documents')).split('Tester ses agents').join(' '))[0];
+  await call('populate_document', { docId, content: ARTICLE });
+  await call('switch_document', { docId });
+
+  browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }), args: process.env.CI ? ['--no-sandbox'] : [] });
+  const page = await browser.newPage({ viewport: { width: 1360, height: 860 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && !/api\/mcp-call/.test(m.location().url) && errors.push(m.text()));
+  const editor = page.locator('.ProseMirror').first();
+  const cards = page.locator('.rq-card');
+  const marked = () => page.locator('.rq-mark').evaluateAll((els) => new Set(els.map((e) => e.dataset.remark)).size);
+
+  await page.goto(base);
+  await editor.getByText('Tester un agent').waitFor();
+  await page.getByText(/^Accept all$/i).first().click();
+  await until(async () => /pending: 0/.test(await call('read_pad', { docId })), 'brouillon accepté');
+  const before = await editor.innerText();
+
+  const twice = { kind: 'style', quote: 'assez faux pour la bonne raison que', body: 'Tournure lourde. « Faux, car » suffirait.' };
+  const result = JSON.parse(
+    await call('add_remarks', {
+      docId,
+      remarks: [
+        { kind: 'fond', quote: 'Un agent qui passe ses tests est un agent fiable', body: "Tu énonces l'idée reçue avant de la démentir. Un lecteur pressé retiendra l'inverse de ton propos." },
+        { kind: 'source', quote: "C'est ce que 90 % des équipes pensent", body: "D'où vient ce chiffre ? Sans source, il fragilise l'argument." },
+        twice,
+        { kind: 'style', quote: 'testent leurs agents comme du code', body: 'Tu répètes « tester » dans deux phrases de suite.' },
+        { kind: 'fond', quote: 'une phrase absente du texte', body: 'Refusée.' },
+      ],
+    }),
+  );
+  assert.equal(result.added.length, 4);
+  assert.deepEqual(result.rejected.map((r) => r.index), [4]);
+  ok('quatre remarques posées, la citation inventée est refusée');
+
+  await until(async () => (await marked()) === 4, 'quatre passages surlignés');
+  assert.equal(await editor.innerText(), before);
+  ok("surlignage en direct, texte intact");
+
+  await page.getByText('Voir', { exact: true }).click();
+  await cards.first().waitFor();
+  assert.equal(await cards.count(), 4);
+  assert.match(await cards.first().innerText(), /répètes/);
+  await page.locator('.rq-mark[data-kind=source]').first().click();
+  await page.locator('.rq-card[data-kind=source][data-active]').waitFor();
+  ok('panneau dans l’ordre du texte, clic dans le texte → carte');
+
+  if (captures) {
+    await page.getByText('4 nouvelles remarques').waitFor({ state: 'detached', timeout: 10000 });
+    await page.screenshot({ path: join(captures, 'clair.png') });
+    await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'dark'));
+    await page.screenshot({ path: join(captures, 'sombre.png') });
+  }
+
+  await page.evaluate(() => {
+    const p = [...document.querySelectorAll('.ProseMirror p')].find((e) => e.textContent.startsWith('Un agent qui'));
+    p.closest('.ProseMirror').focus();
+    getSelection().collapse(document.createTreeWalker(p, NodeFilter.SHOW_TEXT).nextNode(), 9);
+  });
+  await page.waitForTimeout(100);
+  await page.keyboard.type('bien ');
+  await page.getByText('Passage retouché depuis').waitFor();
+  assert.equal(await marked(), 4);
+  ok('le passage retouché est suivi');
+
+  await cards.filter({ hasText: 'Tournure lourde' }).getByText('Ignorer').click();
+  await page.getByText('Classées 1').waitFor();
+  await cards.filter({ hasText: 'Tu répètes' }).getByText('Traitée').click();
+  await page.getByText('Classées 2').waitFor();
+  const statuses = JSON.parse(await call('list_remarks', { docId })).remarks.map((r) => r.status).sort();
+  assert.deepEqual(statuses, ['done', 'ignored', 'open', 'open']);
+  assert.equal(JSON.parse(await call('add_remarks', { docId, remarks: [twice] })).added.length, 0);
+  ok("l'agent voit tes décisions et ne repose pas une remarque ignorée");
+
+  await page.reload();
+  await until(async () => (await marked()) === 2, 'remarques conservées');
+  const files = readdirSync(data, { recursive: true }).filter((f) => f.endsWith('.md'));
+  assert(files.length && files.every((f) => !readFileSync(join(data, f), 'utf8').includes('Tournure lourde')));
+  ok('conservées après rechargement, rien dans les .md');
+
+  assert.deepEqual(errors, []);
+  ok('aucune erreur dans la console');
+} finally {
+  await browser?.close();
+  await client.close();
+  rmSync(data, { recursive: true, force: true });
+}
