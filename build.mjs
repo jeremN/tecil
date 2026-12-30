@@ -6,6 +6,6 @@ await build({ entryPoints: ['src/openwriter/server.ts'], outfile: 'dist/index.js
 // Le plugin embarque son propre React : il ne dépend pas de la version d'OpenWriter.
 await build({
   entryPoints: ['src/openwriter/client.tsx'], outfile: 'dist/client/remarques.js', bundle: true, format: 'esm',
-  target: 'es2022', minify: true, jsx: 'automatic', loader: { '.css': 'text' },
+  target: 'es2022', minify: true, jsx: 'automatic', loader: { '.css': 'text', '.woff2': 'dataurl' },
   define: { 'process.env.NODE_ENV': '"production"' },
 });

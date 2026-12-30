@@ -31,7 +31,8 @@ describe('format compact', () => {
   });
 });
 
-it("core et ui ne connaissent pas OpenWriter", () => {
-  for (const dir of ['src/core', 'src/ui'])
-    for (const f of readdirSync(dir)) expect(readFileSync(`${dir}/${f}`, 'utf8')).not.toMatch(/openwriter/i);
+it("core, ui et templates ne connaissent pas OpenWriter", () => {
+  for (const dir of ['src/core', 'src/ui', 'src/templates'])
+    for (const f of readdirSync(dir, { recursive: true, withFileTypes: true }))
+      if (f.isFile()) expect(readFileSync(`${f.parentPath}/${f.name}`, 'utf8')).not.toMatch(/openwriter/i);
 });

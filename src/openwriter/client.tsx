@@ -3,33 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { locate } from '../core/anchor.ts';
 import type { Remark, Status } from '../core/remark.ts';
 import { RemarksPanel, type RemarkView } from '../ui/RemarksPanel.tsx';
+import previewCss from '../ui/preview.css';
 import css from '../ui/remarks.css';
-
-// Sous-ensemble de l'API client d'OpenWriter 0.53 (src/plugins/client-plugins.tsx) utilisé ici.
-// Les classes ProseMirror viennent de l'éditeur, qui ne reconnaît que les siennes.
-interface Editor {
-  view: any;
-  isDestroyed: boolean;
-  registerPlugin(plugin: unknown): void;
-}
-interface AppSnapshot {
-  editor: Editor | null;
-  docId: string | null;
-}
-interface Api {
-  registerRailTab(tab: {
-    id: string;
-    label: string;
-    icon: string;
-    titlebarToggle?: boolean;
-    mount(el: HTMLElement): { unmount(): void };
-  }): void;
-  openRailTab(id: string): void;
-  showToast(message: string, kind?: 'info' | 'error', ms?: number, action?: { label: string; onClick(): void }): void;
-  pm: { Plugin: any; PluginKey: any; Decoration: any; DecorationSet: any };
-  getApp(): AppSnapshot;
-  onAppChange(fn: (app: AppSnapshot) => void): () => void;
-}
+import type { Api, AppSnapshot, Editor } from './api.ts';
+import { activatePreview } from './preview.tsx';
 
 const TAB = 'remarques';
 const ICON =
@@ -44,7 +21,8 @@ interface State {
 type Placed = RemarkView & { from: number; to: number };
 
 export default function activate(api: Api): void {
-  document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: css + previewCss }));
+  activatePreview(api);
 
   let docId: string | null = null;
   let editor: Editor | null = null;

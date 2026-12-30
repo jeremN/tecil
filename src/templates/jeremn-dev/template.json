@@ -1,0 +1,7 @@
+{
+  "id": "jeremn-dev",
+  "name": "jeremn.dev",
+  "width": 1000,
+  "wordsPerMinute": 200,
+  "limits": { "descriptionMin": 70, "descriptionMax": 160 }
+}

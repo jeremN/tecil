@@ -1,0 +1,49 @@
+/* Medium ne publie pas ses styles : valeurs mesurées par des tiers sur des pages d'articles (voir le README).
+   Ses polices GT Super et Sohne sont propriétaires : Helvetica prend la place de Sohne. Pas de mode sombre sur le web. */
+:host { color-scheme: light; }
+* { box-sizing: border-box; }
+.page {
+  --sans: sohne, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  background: #fff; color: #242424; min-height: 100%;
+  font: 18px/28px "Source Serif 4 Variable", Georgia, Cambria, "Times New Roman", serif;
+  letter-spacing: -.003em; -webkit-font-smoothing: antialiased; overflow-wrap: break-word;
+}
+header, article { max-width: var(--page-width); margin: 0 auto; padding: 0 24px; }
+header { display: flex; flex-wrap: wrap; column-gap: 8px; padding-top: 40px; font-family: var(--sans); }
+header h1 { order: 1; width: 100%; margin: 0; font: 700 32px/38px var(--sans); letter-spacing: -.011em; }
+.summary { order: 2; width: 100%; margin: 8px 0 0; font-size: 18px; line-height: 24px; color: #6b6b6b; }
+.reading, .meta { margin: 24px 0 0; font-size: 14px; line-height: 20px; color: #6b6b6b; }
+.reading { order: 3; }
+.meta { order: 4; }
+.meta::before { content: "· "; }
+.tags { display: none; }
+
+article { padding-top: 32px; padding-bottom: 80px; }
+.body > :first-child { margin-top: 0; }
+p { margin: 2em 0 0; }
+.body > p { margin-bottom: 0; }
+h2 { margin: 1.95em 0 0; font: 600 20px/24px var(--sans); letter-spacing: -.016em; }
+h3 { margin: 1.72em 0 0; font: 600 16px/20px var(--sans); }
+:is(h2, h3) + p { margin-top: .6em; }
+a { color: inherit; text-decoration: underline; }
+ul, ol { margin: 2em 0 0; padding: 0; }
+li { margin: 1.05em 0 0 30px; }
+li:first-child { margin-top: 0; }
+li p { margin-top: 0; }
+blockquote { margin: 2em 0 0; padding-left: 20px; box-shadow: inset 3px 0 0 #242424; font-style: italic; }
+blockquote p:first-child { margin-top: 0; }
+code { font-family: "Source Code Pro", Menlo, Monaco, "Courier New", monospace; letter-spacing: 0; }
+:not(pre) > code { padding: 2px 4px; background: #f2f2f2; font-size: 75%; line-height: 1; }
+pre { margin: 2em 0 0; padding: 32px; border: 1px solid #e5e5e5; border-radius: 4px; background: #f9f9f9; font-size: 14px; line-height: 20px; overflow-x: auto; }
+hr { width: 66px; margin: 40px auto 30px; border: 0; text-align: center; }
+hr::before { content: "···"; letter-spacing: 20px; margin-right: -20px; font-size: 24px; }
+img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+
+@container (min-width: 728px) {
+  .page { font-size: 20px; line-height: 32px; }
+  header h1 { font-size: 42px; line-height: 52px; }
+  .summary { font-size: 22px; line-height: 28px; }
+  h2 { font-size: 24px; line-height: 30px; }
+  h3 { font-size: 20px; line-height: 24px; }
+  p, ul, ol { margin-top: 1.68em; }
+}
