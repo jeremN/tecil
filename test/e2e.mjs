@@ -32,6 +32,19 @@ Un agent qui passe ses tests est un agent fiable. C’est ce que 90 % des équip
 
 Les tests vérifient un résultat, pas la façon d'y arriver.`;
 
+const RICHE = `Un aperçu fidèle montre ce que la plateforme garde, et ce qu'elle perd.
+
+## Les outils
+
+| Outil | Prix |
+| --- | --- |
+| Tecil | 0 € |
+
+- Un
+  - Deux
+
+Le code \`{a}\` passe, mais {pas ceci}.`;
+
 async function start() {
   const client = new Client({ name: 'tecil-e2e', version: '1' });
   await client.connect(
@@ -75,6 +88,7 @@ try {
 
   browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }), args: process.env.CI ? ['--no-sandbox'] : [] });
   const page = await browser.newPage({ viewport: { width: 1360, height: 860 } });
+  page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && !/api\/mcp-call/.test(m.location().url) && errors.push(m.text()));
@@ -149,6 +163,53 @@ try {
   const files = readdirSync(data, { recursive: true }).filter((f) => f.endsWith('.md'));
   assert(files.length && files.every((f) => !readFileSync(join(data, f), 'utf8').includes('Tournure lourde')));
   ok('conservées après rechargement, rien dans les .md');
+
+  await call('create_document', { title: 'Aperçu riche', content_type: 'document' });
+  const richId = /\b[0-9a-f]{8}\b/.exec((await call('list_documents')).split('Aperçu riche').join(' '))[0];
+  await call('populate_document', { docId: richId, content: RICHE });
+  await call('switch_document', { docId: richId });
+  await editor.getByText('Un aperçu fidèle').waitFor();
+  await page.getByRole('tab', { name: 'Aperçu', exact: true }).click();
+  const preview = page.locator('.ap > .ap-page');
+  const alerts = page.locator('.ap-alerts');
+  await preview.locator('table').waitFor();
+  await page.getByText(/^Aperçu avec .* en attente/).waitFor();
+  assert.match(await alerts.innerText(), /Accolade/);
+  assert.equal(await preview.locator('header h1').innerText(), 'Aperçu riche');
+  ok('aperçu jeremn.dev : titre, tableau, accolade signalée');
+
+  await page.getByRole('button', { name: 'Medium', exact: true }).click();
+  await preview.locator('li', { hasText: 'Prix' }).waitFor();
+  assert.equal(await preview.locator('table, li li').count(), 0);
+  assert.match(await alerts.innerText(), /1 tableau converti[^]*1 liste imbriquée/);
+  ok('aperçu Medium : tableau en liste, liste à plat');
+
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+  await page.getByRole('button', { name: 'Copier pour Medium' }).click();
+  await page.getByText('Article copié').waitFor();
+  const copied = await page.evaluate(async () => (await (await navigator.clipboard.read())[0].getType('text/html')).text());
+  assert.match(copied, /<h1[^>]*>Aperçu riche<\/h1>[^]*Prix/);
+  ok('copie pour Medium, titre compris');
+
+  // Tant qu'une proposition attend, un clic dans le texte ramène OpenWriter à son onglet de relecture.
+  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByText(/^Accept all$/i).first().click();
+  await page.getByRole('tab', { name: 'Aperçu', exact: true }).click();
+  await editor.getByText('Un aperçu fidèle').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' Vraiment.');
+  await preview.getByText('Vraiment.').waitFor();
+  ok("l'aperçu suit la frappe");
+
+  await page.getByRole('button', { name: 'Agrandir' }).click();
+  const large = page.locator('.ap-dialog .ap-page');
+  await large.waitFor();
+  assert.equal(await large.locator('header h1').evaluate((e) => getComputedStyle(e).fontSize), '42px');
+  if (captures) await page.screenshot({ path: join(captures, 'apercu-medium.png') });
+  await page.keyboard.press('Escape');
+  await large.waitFor({ state: 'hidden' });
+  assert(await preview.isVisible());
+  ok('agrandi à la largeur réelle, Échap ne ferme que la fenêtre');
 
   assert.deepEqual(errors, []);
   ok('aucune erreur dans la console');

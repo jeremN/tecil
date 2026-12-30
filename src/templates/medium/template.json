@@ -1,0 +1,8 @@
+{
+  "id": "medium",
+  "name": "Medium",
+  "width": 728,
+  "wordsPerMinute": 265,
+  "copyLabel": "Copier pour Medium",
+  "limits": { "marks": ["bold", "italic", "code", "link"], "headingLevels": 2 }
+}

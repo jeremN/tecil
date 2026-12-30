@@ -1,7 +1,10 @@
 # Tecil
 
 Atelier d'écriture au-dessus d'[OpenWriter](https://github.com/travsteward/openwriter), sous forme de plugin.
-Premier module : **les remarques en marge**. L'agent relit et commente, il ne touche pas au texte.
+Deux modules :
+
+- **les remarques en marge** : l'agent relit et commente, il ne touche pas au texte ;
+- **l'aperçu** : l'article tel qu'il sortira sur jeremn.dev ou Medium, avec ce qui cassera ou se perdra.
 
 ## Installer
 
@@ -19,22 +22,54 @@ Lance Claude Code, ouvre http://localhost:5050, active **Tecil** dans Settings >
 (donc Claude Code, qui le lance). OpenWriter ne sert l'interface d'un plugin qu'au démarrage suivant son activation.
 
 Ensuite, article ouvert : « Relis cet article et pose tes remarques en marge. »
+Pour l'aperçu, ouvre l'onglet **Aperçu** (l'œil) dans le panneau de droite.
 
 ## Comment ça marche
 
 | Dossier | Rôle | Dépend d'OpenWriter |
 |---|---|---|
 | `src/core` | Remarques, ancrage des passages, tri des propositions | Non |
-| `src/ui` | Panneau React, piloté uniquement par ses props | Non |
-| `src/openwriter` | Outils MCP, routes, stockage, surlignage | Oui |
+| `src/ui` | Panneaux React, pilotés uniquement par leurs props | Non |
+| `src/templates` | Une destination par dossier : réglages, CSS, règles | Non |
+| `src/openwriter` | Outils MCP, routes, stockage, surlignage, lecture du document | Oui |
 
-Un test vérifie que `core` et `ui` n'en dépendent pas.
+Un test vérifie que `core`, `ui` et `templates` n'en dépendent pas.
 
 - **Outils MCP** : `add_remarks` (pose des remarques `fond`, `style` ou `source`) et `list_remarks` (avec leur statut, pour que l'agent ne répète pas ce que tu as ignoré).
 - **Ancrage** : citation exacte, départagée par le contexte, puis rapprochement approximatif si le passage a bougé de moins de 30 %. Au-delà, la remarque reste dans le panneau, marquée « Passage réécrit ou supprimé ».
 - **Stockage** : un JSON par document dans `_tecil/remarques/`, dans le dossier du profil. Les `.md` ne sont jamais modifiés.
 
+## L'aperçu
+
+Dans le panneau, la page s'affiche à la largeur d'un téléphone ; **Agrandir** la montre à sa largeur réelle.
+Elle suit la frappe, et compte les propositions en attente comme acceptées. Le brouillon n'est jamais modifié.
+
+| | jeremn.dev | Medium |
+|---|---|---|
+| Style | Repris du dépôt du site | Mesures publiées par des tiers, polices proches |
+| Bloquant | `{` hors code, paragraphe vide ou commençant par `import`, titre ou description hors schéma | |
+| Converti | Surligné, souligné, exposant, indice : affichés comme le site les affichera | Tableaux, sous-listes, notes, titres de niveau 4 et plus, mises en forme absentes |
+| À faire | Images locales, liens internes | Images, liens internes |
+
+« Copier pour Medium » met la version convertie dans le presse-papiers, avec `[Image : description]` à la place des images.
+Préfère l'import depuis l'URL de jeremn.dev : Medium renseigne alors l'URL canonique.
+
+Le résumé, la description, les tags, `publishedAt` et `lang` viennent du frontmatter de l'article, s'ils y sont.
+
+**Ajouter une destination** : copier un dossier de `src/templates`, puis l'ajouter à `src/templates/index.ts`.
+
+- `template.json` : nom, largeur, limites ;
+- `style.css` : le look, isolé dans un shadow DOM. Utiliser `@container`, pas `@media` ;
+- `rules.ts` : ce que la plateforme change, et les alertes ;
+- `index.ts` : assemble le tout, avec les polices.
+
+Sources pour Medium : [aide, mise en forme](https://help.medium.com/hc/en-us/articles/215194537), [aide, import](https://help.medium.com/hc/en-us/articles/214550207), [typub, limites](https://lucifer1004.github.io/typub/guide/platforms/medium), [mesures typographiques](https://github.com/rapsealk/rapsealk.github.io/issues/6).
+
 ## Limites connues
+
+- Aperçu jeremn.dev : code sans coloration, pas d'illustration d'en-tête, temps de lecture à une minute près.
+- Aperçu Medium : pas comparé à une vraie page, et le collage n'a pas été essayé dans l'éditeur de Medium. L'absence de sous-listes n'est pas documentée par Medium.
+- Si le style de jeremn.dev change, `src/templates/jeremn-dev/style.css` est à mettre à jour à la main.
 
 - Une remarque porte sur un seul paragraphe.
 - Le texte est relu via `read_pad`. Un astérisque littéral dans un paragraphe peut faire refuser une citation.
@@ -42,7 +77,7 @@ Un test vérifie que `core` et `ui` n'en dépendent pas.
 ## Développer
 
 ```bash
-npm test            # ancrage, tri, lecture du document
+npm test            # ancrage, tri, lecture du document, templates
 npm run typecheck
 npm run e2e         # vrai OpenWriter + client MCP + Chrome
 ```

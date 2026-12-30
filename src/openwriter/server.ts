@@ -152,7 +152,7 @@ export default {
   name: 'openwriter-plugin-tecil',
   version: '0.1.0',
   displayName: 'Tecil',
-  description: "Remarques de relecture posées en marge par l'agent, sans toucher au texte",
+  description: "Remarques de relecture en marge, et aperçu de l'article sur jeremn.dev et Medium",
   category: 'writing',
   registerRoutes: routes,
   mcpTools,
