@@ -19,6 +19,8 @@ export interface Api {
     label: string;
     icon: string;
     titlebarToggle?: boolean;
+    /** Une proposition qui arrive ne remplace pas cet onglet par celui de relecture. */
+    holdOpenOnPending?: boolean;
     mount(el: HTMLElement): { unmount(): void };
   }): void;
   openRailTab(id: string): void;

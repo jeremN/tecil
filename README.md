@@ -1,9 +1,10 @@
 # Tecil
 
 Atelier d'écriture au-dessus d'[OpenWriter](https://github.com/travsteward/openwriter), sous forme de plugin.
-Deux modules :
+Trois modules :
 
 - **les remarques en marge** : l'agent relit et commente, il ne touche pas au texte ;
+- **le chat** : une conversation par article, avec Claude Code, à côté du texte ;
 - **l'aperçu** : l'article tel qu'il sortira sur jeremn.dev ou Medium, avec ce qui cassera ou se perdra.
 
 ## Installer
@@ -22,6 +23,7 @@ Lance Claude Code, ouvre http://localhost:5050, active **Tecil** dans Settings >
 (donc Claude Code, qui le lance). OpenWriter ne sert l'interface d'un plugin qu'au démarrage suivant son activation.
 
 Ensuite, article ouvert : « Relis cet article et pose tes remarques en marge. »
+Tu peux aussi le demander dans l'onglet **Chat** (la bulle) du panneau de droite.
 Pour l'aperçu, ouvre l'onglet **Aperçu** (l'œil) dans le panneau de droite.
 
 ## Comment ça marche
@@ -31,13 +33,25 @@ Pour l'aperçu, ouvre l'onglet **Aperçu** (l'œil) dans le panneau de droite.
 | `src/core` | Remarques, ancrage des passages, tri des propositions | Non |
 | `src/ui` | Panneaux React, pilotés uniquement par leurs props | Non |
 | `src/templates` | Une destination par dossier : réglages, CSS, règles | Non |
+| `src/agent` | Lance Claude Code et lit sa réponse | Non |
 | `src/openwriter` | Outils MCP, routes, stockage, surlignage, lecture du document | Oui |
 
-Un test vérifie que `core`, `ui` et `templates` n'en dépendent pas.
+Un test vérifie que `core`, `ui`, `templates` et `agent` n'en dépendent pas.
 
 - **Outils MCP** : `add_remarks` (pose des remarques `fond`, `style` ou `source`) et `list_remarks` (avec leur statut, pour que l'agent ne répète pas ce que tu as ignoré).
 - **Ancrage** : citation exacte, départagée par le contexte, puis rapprochement approximatif si le passage a bougé de moins de 30 %. Au-delà, la remarque reste dans le panneau, marquée « Passage réécrit ou supprimé ».
 - **Stockage** : un JSON par document dans `_tecil/remarques/`, dans le dossier du profil. Les `.md` ne sont jamais modifiés.
+
+## Le chat
+
+Chaque message lance `claude -p` en arrière-plan, avec le compte déjà connecté dans Claude Code : il compte dans les limites
+de ton abonnement ([aide](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)).
+C'est une conversation à part, elle ne voit pas celle du terminal.
+
+- **Passage** : sélectionne du texte dans l'article, il part avec ton message.
+- **Ce que l'agent peut faire** : chercher et lire sur le web, lire tes documents OpenWriter, poser des remarques, proposer des modifications à valider. Il n'a ni terminal ni accès aux fichiers, et les outils d'OpenWriter qui publient, envoient ou suppriment lui sont cachés. La liste est dans `src/openwriter/chat.ts` (`STEPS`), avec ses consignes (`SYSTEM`).
+- **Stockage** : `_tecil/chat/<docId>.json`, dans le dossier du profil. « Nouvelle conversation » garde l'ancienne à côté, datée.
+- **Claude Code introuvable** : donne son chemin dans la variable `TECIL_CLAUDE`.
 
 ## L'aperçu
 
@@ -70,14 +84,14 @@ Sources pour Medium : [aide, mise en forme](https://help.medium.com/hc/en-us/art
 - Aperçu jeremn.dev : code sans coloration, pas d'illustration d'en-tête, temps de lecture à une minute près.
 - Aperçu Medium : pas comparé à une vraie page, et le collage n'a pas été essayé dans l'éditeur de Medium. L'absence de sous-listes n'est pas documentée par Medium.
 - Si le style de jeremn.dev change, `src/templates/jeremn-dev/style.css` est à mettre à jour à la main.
-
+- Chat : si un article est en « auto-accept » dans OpenWriter, les modifications s'appliquent sans validation.
 - Une remarque porte sur un seul paragraphe.
 - Le texte est relu via `read_pad`. Un astérisque littéral dans un paragraphe peut faire refuser une citation.
 
 ## Développer
 
 ```bash
-npm test            # ancrage, tri, lecture du document, templates
+npm test            # ancrage, tri, lecture du document, templates, chat
 npm run typecheck
-npm run e2e         # vrai OpenWriter + client MCP + Chrome
+npm run e2e         # vrai OpenWriter + client MCP + Chrome, avec un faux Claude Code
 ```

@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { locate } from '../core/anchor.ts';
 import type { Remark, Status } from '../core/remark.ts';
 import { RemarksPanel, type RemarkView } from '../ui/RemarksPanel.tsx';
+import chatCss from '../ui/chat.css';
 import previewCss from '../ui/preview.css';
 import css from '../ui/remarks.css';
 import type { Api, AppSnapshot, Editor } from './api.ts';
+import { activateChat } from './chat-tab.tsx';
 import { activatePreview } from './preview.tsx';
 
 const TAB = 'remarques';
@@ -21,7 +23,8 @@ interface State {
 type Placed = RemarkView & { from: number; to: number };
 
 export default function activate(api: Api): void {
-  document.head.append(Object.assign(document.createElement('style'), { textContent: css + previewCss }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: css + chatCss + previewCss }));
+  activateChat(api);
   activatePreview(api);
 
   let docId: string | null = null;

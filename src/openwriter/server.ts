@@ -3,36 +3,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isStatus } from '../core/remark.ts';
 import { reviewRemarks } from '../core/review.ts';
+import { registerChat } from './chat.ts';
 import { plain, readBlocks } from './compact.ts';
+import { openStream, type Host, type Res, type RouteContext } from './host.ts';
 import { isDocId, RemarkStore } from './store.ts';
-
-// Sous-ensemble du contrat de plugins d'OpenWriter 0.53 (server/plugin-types.ts) utilisé ici.
-interface Tool {
-  name: string;
-  handler(args: Record<string, unknown>): Promise<{ content: Array<{ text: string }> }>;
-}
-interface Host {
-  tools(): readonly Tool[];
-  activeDocument(): { docId: string; title: string } | null;
-  documentTitle(docId: string): string | null;
-}
-interface Req {
-  query: Record<string, unknown>;
-  params: Record<string, string>;
-  body: Record<string, unknown> | undefined;
-  on(event: 'close', fn: () => void): void;
-}
-interface Res {
-  status(code: number): Res;
-  json(body: unknown): void;
-  writeHead(code: number, headers: Record<string, string>): void;
-  write(chunk: string): void;
-}
-type Handler = (req: Req, res: Res) => void;
-interface RouteContext {
-  app: { get(path: string, h: Handler): void; post(path: string, h: Handler): void };
-  readonly dataDir: string;
-}
 
 let context: RouteContext | null = null;
 const store = new RemarkStore(() => {
@@ -60,12 +34,11 @@ function targetDoc(host: Host, asked: unknown): string {
 
 function routes(ctx: RouteContext): void {
   context = ctx;
+  registerChat(ctx);
 
   ctx.app.get('/api/remarques/events', (req, res) => {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(': ok\n\n');
+    openStream(req, res, () => listeners.delete(res));
     listeners.add(res);
-    req.on('close', () => listeners.delete(res));
   });
 
   ctx.app.get('/api/remarques/:docId', (req, res) => {
@@ -152,7 +125,7 @@ export default {
   name: 'openwriter-plugin-tecil',
   version: '0.1.0',
   displayName: 'Tecil',
-  description: "Remarques de relecture en marge, et aperçu de l'article sur jeremn.dev et Medium",
+  description: "Remarques de relecture en marge, chat avec l'agent, et aperçu de l'article sur jeremn.dev et Medium",
   category: 'writing',
   registerRoutes: routes,
   mcpTools,

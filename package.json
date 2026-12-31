@@ -1,7 +1,7 @@
 {
   "name": "openwriter-plugin-tecil",
   "version": "0.1.0",
-  "description": "Remarques de relecture en marge, et aperçu de l'article sur jeremn.dev et Medium",
+  "description": "Remarques de relecture en marge, chat avec l'agent, et aperçu de l'article sur jeremn.dev et Medium",
   "type": "module",
   "main": "dist/index.js",
   "license": "MIT",
@@ -34,6 +34,8 @@
     "playwright-core": "^1.66.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "typescript": "^5.6.0",
     "vitest": "^3.0.0"
   }
