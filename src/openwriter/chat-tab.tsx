@@ -14,7 +14,7 @@ interface State extends Chat {
 }
 
 export function activateChat(api: Api): void {
-  // Gardé hors du panneau : OpenWriter change d'onglet tout seul quand une proposition arrive.
+  // Gardé hors du panneau, qui disparaît quand on passe à un autre onglet.
   const drafts = new Map<string, string>();
   let state: State = { docId: null, messages: [], running: null, draft: '', quote: '' };
   let dropped = '';
@@ -116,6 +116,7 @@ export function activateChat(api: Api): void {
     label: 'Chat',
     icon: ICON,
     titlebarToggle: true,
+    holdOpenOnPending: true,
     mount(el) {
       const unfollow = follow();
       const root = createRoot(el);

@@ -218,17 +218,20 @@ try {
   await input.press('Enter');
   await editor.getByText('Un test juge le résultat').waitFor();
   assert.match(await call('read_pad', { docId }), /pending: [1-9]/);
-  await tab.click();
-  await log.getByText('Proposition faite.').waitFor();
+  await log.getByText('Proposition faite.').waitFor(); // sans changer d'onglet : le chat reste ouvert
   // j, k, a et r pilotent la relecture d'OpenWriter : tapés dans le chat, ils ne doivent rien valider.
   await input.pressSequentially('jark');
   assert.equal(await input.inputValue(), 'jark');
   assert.match(await call('read_pad', { docId }), /pending: [1-9]/);
-  ok('une réécriture arrive en proposition, à valider');
+  ok('une réécriture arrive en proposition, à valider, et le chat reste ouvert');
 
   await page.getByRole('button', { name: 'Nouvelle conversation' }).click();
   await page.getByText('Parle de ton article').waitFor();
   ok('nouvelle conversation');
+  // Une proposition laissée en attente ramènerait OpenWriter à son onglet de relecture pendant la suite.
+  await page.getByRole('tab', { name: 'Review', exact: true }).click();
+  await page.getByText(/^Accept all$/i).first().click();
+  await until(async () => /pending: 0/.test(await call('read_pad', { docId })), 'proposition acceptée');
 
   await call('create_document', { title: 'Aperçu riche', content_type: 'document' });
   const richId = /\b[0-9a-f]{8}\b/.exec((await call('list_documents')).split('Aperçu riche').join(' '))[0];
