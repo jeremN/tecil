@@ -1,9 +1,9 @@
 // Bout en bout : un vrai OpenWriter, un vrai client MCP, un vrai navigateur. `npm run e2e`
 // Utilise Chrome installé sur la machine, ou CHROME_PATH. CAPTURES=dossier garde des images.
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { chromium } from 'playwright-core';
@@ -51,7 +51,7 @@ async function start() {
     new StdioClientTransport({
       command: process.execPath,
       args: ['node_modules/openwriter/dist/bin/pad.js', '--port', String(PORT), '--no-open'],
-      env: { ...process.env, OW_DATA_DIR: data },
+      env: { ...process.env, OW_DATA_DIR: data, TECIL_CLAUDE: resolve('test/fake-claude.mjs') },
       stderr: 'ignore',
     }),
   );
@@ -163,6 +163,72 @@ try {
   const files = readdirSync(data, { recursive: true }).filter((f) => f.endsWith('.md'));
   assert(files.length && files.every((f) => !readFileSync(join(data, f), 'utf8').includes('Tournure lourde')));
   ok('conservées après rechargement, rien dans les .md');
+
+  // ---- Chat, avec un faux Claude Code (test/fake-claude.mjs) ----
+
+  const tab = page.getByRole('tab', { name: 'Chat', exact: true });
+  const log = page.getByRole('log');
+  const input = page.getByLabel("Message à l’agent");
+  const replies = page.locator('.ch-agent:not([data-live])');
+  const chatFile = () => join(data, readdirSync(data, { recursive: true }).find((f) => f.endsWith(join('chat', `${docId}.json`))));
+  await tab.click();
+  await page.getByText('Parle de ton article').waitFor();
+  await editor.getByText('Le coût dérive').click({ clickCount: 3 });
+  await page.locator('.ch-quote').getByText('Le coût dérive').waitFor();
+  await input.fill('Que penses-tu de ce passage ?');
+  await input.press('Enter');
+  await replies.first().waitFor();
+  const first = await replies.first().innerText();
+  assert.match(first, /Lit l'article\s+Pose des remarques en marge\s+Passage : Le coût dérive\. Suite : non\. Rappel : false/);
+  assert.equal(await input.inputValue(), '');
+  assert.equal(await page.locator('.ch-quote').count(), 0);
+  assert.equal(await log.locator('img').count(), 0);
+  assert.equal(await log.getByRole('link', { name: 'la source' }).getAttribute('target'), '_blank');
+  await until(async () => (await marked()) === 3, 'remarque du chat surlignée');
+  ok('chat : le passage sélectionné part avec la question, la remarque arrive en marge');
+  if (captures) await page.screenshot({ path: join(captures, 'chat.png') });
+
+  await input.fill('Et ensuite ?');
+  await page.getByRole('button', { name: 'Envoyer' }).click();
+  await until(async () => (await replies.count()) === 2, 'deuxième réponse');
+  assert.match(await replies.nth(1).innerText(), /Passage : aucun\. Suite : session-1/);
+  writeFileSync(chatFile(), JSON.stringify({ ...JSON.parse(readFileSync(chatFile(), 'utf8')), sessionId: 'perdue' }));
+  await input.fill('Encore là ?');
+  await input.press('Enter');
+  await until(async () => (await replies.count()) === 3, 'troisième réponse');
+  assert.match(await replies.nth(2).innerText(), /Suite : non\. Rappel : true/);
+  ok('la conversation continue, même si Claude Code a perdu la sienne');
+
+  await input.fill('Fais une réponse longue');
+  await input.press('Enter');
+  await log.getByText('Je commence.').waitFor();
+  assert.equal((await fetch(`${base}/api/tecil/chat/${docId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"text":"x"}' })).status, 409);
+  await page.reload();
+  await editor.getByText('Tester un agent').waitFor();
+  if (!(await tab.getAttribute('aria-selected').then((v) => v === 'true'))) await tab.click();
+  await log.getByText('Je commence.').waitFor();
+  await page.getByRole('button', { name: 'Arrêter' }).click();
+  await log.getByText('Réponse arrêtée').waitFor();
+  await input.fill('Simule une panne');
+  await input.press('Enter');
+  await log.getByText('Not logged in').waitFor();
+  ok('réponse retrouvée après rechargement, arrêt, erreur affichée');
+
+  await input.fill('Réécris le premier point');
+  await input.press('Enter');
+  await editor.getByText('Un test juge le résultat').waitFor();
+  assert.match(await call('read_pad', { docId }), /pending: [1-9]/);
+  await tab.click();
+  await log.getByText('Proposition faite.').waitFor();
+  // j, k, a et r pilotent la relecture d'OpenWriter : tapés dans le chat, ils ne doivent rien valider.
+  await input.pressSequentially('jark');
+  assert.equal(await input.inputValue(), 'jark');
+  assert.match(await call('read_pad', { docId }), /pending: [1-9]/);
+  ok('une réécriture arrive en proposition, à valider');
+
+  await page.getByRole('button', { name: 'Nouvelle conversation' }).click();
+  await page.getByText('Parle de ton article').waitFor();
+  ok('nouvelle conversation');
 
   await call('create_document', { title: 'Aperçu riche', content_type: 'document' });
   const richId = /\b[0-9a-f]{8}\b/.exec((await call('list_documents')).split('Aperçu riche').join(' '))[0];

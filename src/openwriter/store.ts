@@ -1,8 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Remark } from '../core/remark.ts';
 
 export const isDocId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
+
+export function writeJson(file: string, value: unknown): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(`${file}.tmp`, JSON.stringify(value, null, 2));
+  renameSync(`${file}.tmp`, file);
+}
 
 /** Un fichier JSON par document, à côté des articles : les .md ne sont jamais modifiés. */
 export class RemarkStore {
@@ -21,8 +27,6 @@ export class RemarkStore {
 
   save(docId: string, remarks: Remark[]): void {
     const file = this.file(docId);
-    mkdirSync(join(this.root(), '_tecil', 'remarques'), { recursive: true });
-    writeFileSync(`${file}.tmp`, JSON.stringify(remarks, null, 2));
-    renameSync(`${file}.tmp`, file);
+    writeJson(file, remarks);
   }
 }
