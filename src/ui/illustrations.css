@@ -1,0 +1,25 @@
+.il, .il-empty { font: 13px/1.5 var(--font-body); color: var(--ink-dark); }
+.il-empty { display: flex; flex-direction: column; gap: 6px; padding: var(--rail-empty-pad); }
+.il-empty span, .il-note { color: var(--ink-light); }
+.il { padding: 10px var(--rail-inset) 20px; overflow-wrap: anywhere; }
+.il p { margin: 0; }
+.il button, .il-buttons a { font: inherit; font-size: 12px; line-height: 1.5; color: inherit; text-decoration: none; cursor: pointer; background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; }
+.il button:hover:enabled, .il-buttons a:hover { background: var(--bg-hover); }
+.il button:disabled { color: var(--ink-light); cursor: default; }
+.il :is(button, a, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.il label { font-weight: 600; }
+.il textarea { display: block; box-sizing: border-box; width: 100%; max-height: 40vh; margin-top: 6px; resize: vertical; padding: 8px 10px; font: inherit; color: inherit; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; }
+.il textarea::placeholder { color: var(--ink-light); }
+.il-actions { display: flex; align-items: center; justify-content: space-between; margin: 8px 0; }
+.il-actions label { font-weight: 400; font-size: 12px; }
+.il select { font: inherit; color: inherit; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; }
+.il-note, .il-key, .il-drawing, .il-error { font-size: 12px; }
+.il .il-key, .il .il-drawing, .il .il-error, .il form + div + .il-note { margin-top: 12px; }
+.il-key a { color: var(--accent); text-decoration: underline; }
+.il-key strong, .il-drawing strong, .il-error strong { display: block; }
+.il-error strong { color: #b4442f; }
+[data-mode="dark"] .il-error strong { color: #ef8d7a; }
+.il ul { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+.il img { display: block; width: 100%; object-fit: contain; background: #fff; border: 1px solid var(--border-light); border-radius: 6px; }
+.il li p { margin: 6px 0; font-size: 12px; }
+.il-buttons { display: flex; flex-wrap: wrap; gap: 4px; }

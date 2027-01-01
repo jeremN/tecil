@@ -4,10 +4,12 @@ import { locate } from '../core/anchor.ts';
 import type { Remark, Status } from '../core/remark.ts';
 import { RemarksPanel, type RemarkView } from '../ui/RemarksPanel.tsx';
 import chatCss from '../ui/chat.css';
+import illustrationsCss from '../ui/illustrations.css';
 import previewCss from '../ui/preview.css';
 import css from '../ui/remarks.css';
 import type { Api, AppSnapshot, Editor } from './api.ts';
 import { activateChat } from './chat-tab.tsx';
+import { activateIllustrations } from './illustrations-tab.tsx';
 import { activatePreview } from './preview.tsx';
 
 const TAB = 'remarques';
@@ -16,6 +18,9 @@ const ICON =
 /** Délai après la frappe avant de rechercher à nouveau les passages. */
 const RELOCATE_MS = 200;
 
+/** OpenWriter centre ses onglets sur une ligne : au-delà de neuf, ceux de gauche sortent de l'écran sans pouvoir y revenir. */
+const TABS_CSS = '.rail-icon-strip{flex-wrap:wrap;height:auto;min-height:36px;padding-block:4px;box-sizing:border-box}';
+
 interface State {
   remarks: RemarkView[];
   activeId: string | null;
@@ -23,9 +28,10 @@ interface State {
 type Placed = RemarkView & { from: number; to: number };
 
 export default function activate(api: Api): void {
-  document.head.append(Object.assign(document.createElement('style'), { textContent: css + chatCss + previewCss }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: TABS_CSS + css + chatCss + previewCss + illustrationsCss }));
   activateChat(api);
   activatePreview(api);
+  activateIllustrations(api);
 
   let docId: string | null = null;
   let editor: Editor | null = null;
