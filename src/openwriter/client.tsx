@@ -9,6 +9,7 @@ import sourcesCss from '../ui/sources.css';
 import type { Api, AppSnapshot, Editor } from './api.ts';
 import { activateChat } from './chat-tab.tsx';
 import { createHighlights } from './highlights.ts';
+import hostCss from './host.css';
 import { listen } from './live.ts';
 import { activatePreview } from './preview.tsx';
 import { activateSources } from './sources-tab.tsx';
@@ -23,7 +24,7 @@ interface State {
 }
 
 export default function activate(api: Api): void {
-  document.head.append(Object.assign(document.createElement('style'), { textContent: css + chatCss + previewCss + sourcesCss }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: css + chatCss + previewCss + sourcesCss + hostCss }));
   activateChat(api);
   activatePreview(api);
   activateSources(api);

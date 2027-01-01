@@ -32,6 +32,3 @@
 .sr-removed button { flex: none; text-decoration: underline; }
 .sr .sr-brain { padding: 12px var(--rail-inset); font-size: 12px; color: var(--ink-light); }
 .sr .sr-problem { color: var(--ink-dark); }
-
-/* La barre d'onglets d'OpenWriter coupe ceux qui dépassent, sans moyen de les atteindre : elle passe à la ligne. */
-.rail-icon-strip { flex-wrap: wrap; height: auto; min-height: 36px; padding-block: 4px; }
