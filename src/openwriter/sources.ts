@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { reviewSources, type Source } from '../core/source.ts';
 import { Vault, vaultSettings } from '../vault/vault.ts';
 import { plain } from './compact.ts';
-import type { Host, RouteContext } from './host.ts';
+import { savedSettings, type Host, type RouteContext } from './host.ts';
 import { DocStore, isDocId } from './store.ts';
 
 /** Ce que le serveur du plugin prête à ce module. */
@@ -35,14 +34,8 @@ function open(deps: SourceDeps): { vault: Vault; store: DocStore<Source> } {
   return { vault, store };
 }
 
-/** Relus à chaque accès : un changement dans les réglages d'OpenWriter vaut tout de suite. */
 function settings(ctx: RouteContext) {
-  let saved: Record<string, string> = {};
-  try {
-    saved = JSON.parse(readFileSync(ctx.configFile, 'utf8')).plugins?.['openwriter-plugin-tecil']?.config ?? {};
-  } catch {
-    // Pas encore de fichier de réglages.
-  }
+  const saved = savedSettings(ctx) as Record<string, string>;
   return vaultSettings(saved[ROOT] ?? ctx.config[ROOT], saved[EXCLUDED] ?? ctx.config[EXCLUDED]);
 }
 

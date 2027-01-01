@@ -6,6 +6,7 @@ import { reviewRemarks } from '../core/review.ts';
 import { registerChat } from './chat.ts';
 import { plain, readBlocks } from './compact.ts';
 import { openStream, type Host, type Res, type RouteContext } from './host.ts';
+import { illustrationSettings, illustrationTools, registerIllustrations } from './illustrations.ts';
 import { sourceRoutes, sourceSettings, sourceTools } from './sources.ts';
 import { DocStore, isDocId } from './store.ts';
 
@@ -40,6 +41,7 @@ function routes(ctx: RouteContext): void {
   context = ctx;
   registerChat(ctx);
   sourceRoutes(ctx, sources);
+  registerIllustrations(ctx);
 
   ctx.app.get('/api/remarques/events', (req, res) => {
     openStream(req, res, () => listeners.delete(res));
@@ -124,6 +126,7 @@ function mcpTools(_config: Record<string, string>, host: Host) {
       },
     },
     ...sourceTools(host, sources),
+    ...illustrationTools(host, targetDoc),
   ];
 }
 
@@ -131,9 +134,9 @@ export default {
   name: 'openwriter-plugin-tecil',
   version: '0.1.0',
   displayName: 'Tecil',
-  description: "Remarques en marge, chat avec l'agent, sources, et aperçu de l'article sur jeremn.dev et Medium",
+  description: "Remarques en marge, chat avec l'agent, sources, illustrations, et aperçu de l'article sur jeremn.dev et Medium",
   category: 'writing',
-  configSchema: sourceSettings,
+  configSchema: { ...sourceSettings, ...illustrationSettings },
   registerRoutes: routes,
   mcpTools,
   clientModule: { dir: join(dirname(fileURLToPath(import.meta.url)), 'client'), entry: 'remarques.js' },

@@ -1,7 +1,7 @@
 {
   "name": "openwriter-plugin-tecil",
   "version": "0.1.0",
-  "description": "Remarques en marge, chat avec l'agent, sources, et aperçu de l'article sur jeremn.dev et Medium",
+  "description": "Remarques en marge, chat avec l'agent, sources, illustrations, et aperçu de l'article sur jeremn.dev et Medium",
   "type": "module",
   "main": "dist/index.js",
   "license": "MIT",

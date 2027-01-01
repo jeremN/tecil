@@ -47,6 +47,9 @@ if (/long/.test(question)) {
   await call('read_note', { path: note.path });
   await call('add_sources', { docId, sources: [{ quote: 'Les tests vérifient un résultat, pas la façon d\'y arriver.', title: note.title, note: note.path, excerpt: 'les tests de résultat ne voient pas la dérive', why: 'Même constat, sur un cas réel.' }] });
   await say('Une source rattachée, depuis tes notes.');
+} else if (/dessine/i.test(question)) {
+  await call('create_illustration', { docId, scene: 'Le personnage soulève une haltère.', alt: 'Un personnage soulève une haltère' });
+  await say('Dessin prêt.');
 } else if (/réécris/i.test(question)) {
   const line = (await call('read_pad', { docId })).split('\n').find((l) => l.includes('Le coût dérive') || l.includes('Les tests vérifient un résultat'));
   await call('write_to_pad', { docId, changes: [{ operation: 'rewrite', nodeId: /:([\w-]+)\]/.exec(line)[1], content: 'Un test juge le résultat, jamais le chemin.' }] });

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { Remark, Status } from '../core/remark.ts';
 import { RemarksPanel, type RemarkView } from '../ui/RemarksPanel.tsx';
 import chatCss from '../ui/chat.css';
+import illustrationsCss from '../ui/illustrations.css';
 import previewCss from '../ui/preview.css';
 import css from '../ui/remarks.css';
 import sourcesCss from '../ui/sources.css';
@@ -10,6 +11,7 @@ import type { Api, AppSnapshot, Editor } from './api.ts';
 import { activateChat } from './chat-tab.tsx';
 import { createHighlights } from './highlights.ts';
 import hostCss from './host.css';
+import { activateIllustrations } from './illustrations-tab.tsx';
 import { listen } from './live.ts';
 import { activatePreview } from './preview.tsx';
 import { activateSources } from './sources-tab.tsx';
@@ -24,10 +26,11 @@ interface State {
 }
 
 export default function activate(api: Api): void {
-  document.head.append(Object.assign(document.createElement('style'), { textContent: css + chatCss + previewCss + sourcesCss + hostCss }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: css + chatCss + previewCss + sourcesCss + illustrationsCss + hostCss }));
   activateChat(api);
   activatePreview(api);
   activateSources(api);
+  activateIllustrations(api);
 
   let docId: string | null = null;
   let editor: Editor | null = null;

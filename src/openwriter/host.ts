@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Socket } from 'node:net';
 
 // Sous-ensemble du contrat de plugins d'OpenWriter 0.53 (server/plugin-types.ts) utilisé ici.
@@ -37,4 +38,13 @@ export function openStream(req: Req, res: Res, onClose: () => void): void {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
   res.write(': ok\n\n');
   req.on('close', onClose);
+}
+
+/** Réglages de Tecil, relus à chaque accès : un changement dans OpenWriter vaut tout de suite. */
+export function savedSettings(ctx: RouteContext): Record<string, unknown> {
+  try {
+    return JSON.parse(readFileSync(ctx.configFile, 'utf8')).plugins?.['openwriter-plugin-tecil']?.config ?? {};
+  } catch {
+    return {}; // Pas encore de fichier de réglages.
+  }
 }
