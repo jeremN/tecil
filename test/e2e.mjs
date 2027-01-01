@@ -2,6 +2,7 @@
 // Utilise Chrome installé sur la machine, ou CHROME_PATH. CAPTURES=dossier garde des images.
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -45,13 +46,28 @@ const RICHE = `Un aperçu fidèle montre ce que la plateforme garde, et ce qu'el
 
 Le code \`{a}\` passe, mais {pas ceci}.`;
 
+// Remplace Gemini : même adresse, même format, et un dessin de référence en guise de réponse.
+const asked = [];
+const gemini = createServer(async (req, res) => {
+  let body = '';
+  for await (const chunk of req) body += chunk;
+  const { parts } = JSON.parse(body).contents[0];
+  asked.push({ url: req.url, key: req.headers['x-goog-api-key'], references: parts.filter((p) => p.inlineData).length, text: parts.at(-1).text });
+  const fails = /panne/.test(parts.at(-1).text);
+  await new Promise((r) => setTimeout(r, 400));
+  res.writeHead(fails ? 429 : 200, { 'Content-Type': 'application/json' });
+  const data = readFileSync(`src/house-style/references/${/haltère/.test(parts.at(-1).text) ? 'learning-go-in-2026' : 'from-logs-to-evals'}.png`).toString('base64');
+  res.end(JSON.stringify(fails ? { error: { message: 'Quota exceeded' } } : { candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data } }] } }] }));
+});
+await new Promise((r) => gemini.listen(0, '127.0.0.1', r));
+
 async function start() {
   const client = new Client({ name: 'tecil-e2e', version: '1' });
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
       args: ['node_modules/openwriter/dist/bin/pad.js', '--port', String(PORT), '--no-open'],
-      env: { ...process.env, OW_DATA_DIR: data, TECIL_CLAUDE: resolve('test/fake-claude.mjs') },
+      env: { ...process.env, OW_DATA_DIR: data, TECIL_CLAUDE: resolve('test/fake-claude.mjs'), TECIL_GEMINI_URL: `http://127.0.0.1:${gemini.address().port}`, GEMINI_API_KEY: '' },
       stderr: 'ignore',
     }),
   );
@@ -78,8 +94,8 @@ try {
   const ok = (label) => console.log(`✓ ${label}`);
 
   const { tools } = await client.listTools();
-  for (const t of ['add_remarks', 'list_remarks']) assert(tools.some((x) => x.name === t), t);
-  ok("l'agent voit les deux outils");
+  for (const t of ['add_remarks', 'list_remarks', 'create_illustration']) assert(tools.some((x) => x.name === t), t);
+  ok("l'agent voit les trois outils");
 
   await call('create_document', { title: 'Tester ses agents', content_type: 'document' });
   const docId = /\b[0-9a-f]{8}\b/.exec((await call('list_documents')).split('Tester ses agents').join(' '))[0];
@@ -94,6 +110,7 @@ try {
   page.on('console', (m) => m.type() === 'error' && !/api\/mcp-call/.test(m.location().url) && errors.push(m.text()));
   const editor = page.locator('.ProseMirror').first();
   const cards = page.locator('.rq-card');
+  const mdFile = () => readdirSync(data, { recursive: true }).filter((f) => f.endsWith('.md')).map((f) => join(data, f)).find((f) => readFileSync(f, 'utf8').includes('## Le piège'));
   const marked = () => page.locator('.rq-mark').evaluateAll((els) => new Set(els.map((e) => e.dataset.remark)).size);
 
   await page.goto(base);
@@ -233,6 +250,69 @@ try {
   await page.getByText(/^Accept all$/i).first().click();
   await until(async () => /pending: 0/.test(await call('read_pad', { docId })), 'proposition acceptée');
 
+  // ---- Illustrations, avec un faux Gemini ----
+
+  const hiddenTabs = await page.locator('.rail-icon-strip').evaluate((strip) => {
+    const box = strip.getBoundingClientRect();
+    return [...strip.children].filter((b) => b.getBoundingClientRect().left < box.left || b.getBoundingClientRect().right > box.right).length;
+  });
+  assert.equal(hiddenTabs, 0);
+  await page.getByRole('tab', { name: 'Illustrations', exact: true }).click();
+  const scene = page.getByLabel('Que montre le dessin ?');
+  const drawings = page.locator('.il li');
+  await page.getByText('Il manque une clé Gemini').waitFor();
+  await scene.fill('Le personnage lit un journal à la loupe.');
+  await scene.press('Enter');
+  await page.getByText('Il manque une clé Gemini. Ajoute-la').waitFor();
+  assert.equal(asked.length, 0);
+  // Chrome note lui-même le refus voulu dans la console.
+  assert.match(errors.splice(0).join(), /^[^,]*409 \(Conflict\)$/);
+  await post('/api/plugins/config', { name: NAME, config: { 'gemini-api-key': 'cle-de-test' } });
+  assert(!(await (await fetch(`${base}/api/available-plugins`)).text()).includes('cle-de-test'));
+  await page.getByRole('button', { name: 'Dessiner' }).click();
+  await page.getByText('Dessin en cours…').waitFor();
+  await drawings.first().waitFor();
+  assert.equal(await scene.inputValue(), '');
+  assert.equal(await page.locator('.il-key').count(), 0);
+  assert.equal(asked[0].url, '/v1beta/models/gemini-nano-banana-2.1:generateContent');
+  assert.equal(asked[0].key, 'cle-de-test');
+  assert.equal(asked[0].references, 3);
+  assert.match(asked[0].text, /Style:[^]*Scene to draw:\nLe personnage lit un journal/);
+  await until(() => drawings.first().locator('img').evaluate((i) => i.naturalWidth > 0), 'dessin affiché');
+  ok('illustration : clé prise en compte sans redémarrer, style et références joints');
+
+  // OpenWriter ignore l'éditeur pendant 3 s après une écriture de l'agent, ici la réécriture du chat.
+  await page.waitForTimeout(3100);
+  await editor.getByText('Le piège').click();
+  await drawings.first().getByRole('button', { name: 'Insérer' }).click();
+  await editor.locator('h2 + img').waitFor();
+  await until(async () => /!\[Le personnage lit un journal à la loupe\.\]\(\/_images\/tecil-/.test(readFileSync(mdFile(), 'utf8')), 'image enregistrée');
+  if (captures) await page.screenshot({ path: join(captures, 'illustrations.png') });
+  // À l'enregistrement, OpenWriter peut renuméroter un bloc réécrit par l'agent : il compte alors pour une annulation.
+  await editor.press('ControlOrMeta+z');
+  if (await editor.locator('h2 + img').count()) await editor.press('ControlOrMeta+z');
+  await editor.locator('h2 + img').waitFor({ state: 'detached' });
+  ok('insérée sous le bloc du curseur, enregistrée, annulable');
+
+  await scene.fill('Une panne');
+  await page.getByRole('button', { name: 'Dessiner' }).click();
+  await page.locator('.il-error').getByText('facturation active').waitFor();
+  await drawings.first().getByRole('button', { name: 'Reprendre' }).click();
+  assert.match(await scene.inputValue(), /journal/);
+  await tab.click();
+  await input.fill('Dessine une haltère');
+  await input.press('Enter');
+  await log.getByText('Dessin prêt.').waitFor();
+  await log.getByText('Dessine une illustration').waitFor();
+  await page.getByRole('tab', { name: 'Illustrations', exact: true }).click();
+  await until(async () => (await drawings.count()) === 2, 'dessin demandé dans le chat');
+  assert.match(await scene.inputValue(), /journal/);
+  assert.equal(await editor.locator('img').count(), 0);
+  await drawings.nth(1).getByRole('button', { name: 'Retirer' }).click();
+  await until(async () => (await drawings.count()) === 1, 'dessin retiré');
+  assert.equal(readdirSync(data, { recursive: true }).filter((f) => f.includes(join('_images', 'tecil-'))).length, 2);
+  ok("erreur expliquée, dessin demandé dans le chat, jamais inséré tout seul");
+
   await call('create_document', { title: 'Aperçu riche', content_type: 'document' });
   const richId = /\b[0-9a-f]{8}\b/.exec((await call('list_documents')).split('Aperçu riche').join(' '))[0];
   await call('populate_document', { docId: richId, content: RICHE });
@@ -285,5 +365,6 @@ try {
 } finally {
   await browser?.close();
   await client.close();
+  gemini.close();
   rmSync(data, { recursive: true, force: true });
 }

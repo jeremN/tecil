@@ -27,6 +27,7 @@ export type Handler = (req: Req, res: Res) => void;
 export interface RouteContext {
   app: { get(path: string, h: Handler): void; post(path: string, h: Handler): void };
   readonly dataDir: string;
+  readonly configFile: string;
   host: Host;
 }
 

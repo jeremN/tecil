@@ -42,6 +42,9 @@ if (/long/.test(question)) {
 } else if (/panne/.test(question)) {
   out({ type: 'result', subtype: 'success', is_error: true, result: 'Not logged in · Please run /login' });
   process.exit(1);
+} else if (/dessine/i.test(question)) {
+  await call('create_illustration', { docId, scene: 'Le personnage soulève une haltère.', alt: 'Un personnage soulève une haltère' });
+  await say('Dessin prêt.');
 } else if (/réécris/i.test(question)) {
   const line = (await call('read_pad', { docId })).split('\n').find((l) => l.includes('Le coût dérive') || l.includes('Les tests vérifient un résultat'));
   await call('write_to_pad', { docId, changes: [{ operation: 'rewrite', nodeId: /:([\w-]+)\]/.exec(line)[1], content: 'Un test juge le résultat, jamais le chemin.' }] });
