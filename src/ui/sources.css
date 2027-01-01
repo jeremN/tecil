@@ -1,0 +1,34 @@
+:root { --sr-color: #2c7a4b; }
+[data-mode="dark"] { --sr-color: #7cc79a; }
+
+.sr-mark { cursor: pointer; background: color-mix(in srgb, var(--sr-color) 12%, transparent); }
+.sr-mark[data-active] { background: color-mix(in srgb, var(--sr-color) 28%, transparent); }
+
+.sr { font: 13px/1.5 var(--font-body); color: var(--ink-dark); }
+.sr button, .sr a { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; text-decoration: none; }
+.sr button:focus-visible, .sr a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sr ul { list-style: none; margin: 0; padding: 0; }
+.sr p { margin: 0; overflow-wrap: anywhere; }
+.sr-empty { display: flex; flex-direction: column; gap: 6px; padding: var(--rail-empty-pad); }
+.sr-empty span { color: var(--ink-light); }
+
+.sr-card { padding: 12px var(--rail-inset); border-bottom: 1px solid var(--border-light); }
+.sr-card[data-active] { background: color-mix(in srgb, var(--sr-color) 8%, transparent); }
+.sr .sr-go { display: block; width: 100%; padding: 0; margin-bottom: 6px; text-align: left; }
+.sr-go q { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--ink-light); quotes: "« " " »"; }
+.sr-go:hover:enabled q { color: var(--ink-dark); }
+.sr .sr-go:disabled { cursor: default; }
+.sr .sr-title { font-weight: 600; color: var(--sr-color); }
+.sr blockquote { margin: 4px 0 6px; padding-left: 10px; border-left: 2px solid var(--border); overflow-wrap: anywhere; }
+.sr .sr-note { margin: 4px 0; font-size: 12px; color: var(--ink-light); }
+.sr-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sr-actions > * { padding: 4px 10px; font-size: 12px; }
+.sr .sr-actions > * { border: 1px solid var(--border); border-radius: 6px; }
+.sr-actions > *:hover { background: var(--bg-hover); }
+
+.sr-removed { padding: 12px var(--rail-inset); color: var(--ink-light); font-size: 12px; }
+.sr-removed summary { cursor: pointer; }
+.sr-removed li { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; padding-top: 8px; }
+.sr-removed button { flex: none; text-decoration: underline; }
+.sr .sr-brain { padding: 12px var(--rail-inset); font-size: 12px; color: var(--ink-light); }
+.sr .sr-problem { color: var(--ink-dark); }

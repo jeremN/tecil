@@ -1,7 +1,7 @@
 {
   "name": "openwriter-plugin-tecil",
   "version": "0.1.0",
-  "description": "Remarques de relecture posées en marge par l'agent, sans toucher au texte",
+  "description": "Remarques en marge, chat avec l'agent, sources, illustrations, et aperçu de l'article sur jeremn.dev et Medium",
   "type": "module",
   "main": "dist/index.js",
   "license": "MIT",
@@ -21,15 +21,24 @@
     "install:local": "npm pack --silent && npm install --prefix \"${OW_DATA_DIR:-$HOME/.openwriter}/plugins\" \"./openwriter-plugin-tecil-$npm_package_version.tgz\""
   },
   "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^6.0.3",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/node": "^22.0.0",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "esbuild": "^0.25.0",
+    "jpeg-js": "^0.4.4",
     "openwriter": "^0.53.2",
     "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "typescript": "^5.6.0",
     "vitest": "^3.0.0"
   }

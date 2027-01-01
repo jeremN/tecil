@@ -11,6 +11,9 @@ export interface Location {
   exact: boolean;
 }
 
+/** Où en est un passage dans le texte affiché. */
+export type Placement = 'exact' | 'edited' | 'lost';
+
 const CONTEXT = 40;
 /** Part du passage qui peut avoir changé avant qu'on le considère comme perdu. */
 const MAX_DRIFT = 0.3;
@@ -104,6 +107,12 @@ export function locate(blocks: Blocks, anchor: Anchor): Location | null {
 }
 
 export type AnchorResult = { ok: true; anchor: Anchor } | { ok: false; reason: 'absent' | 'ambiguous' };
+
+/** Ce qu'on répond à l'agent quand sa citation est refusée. */
+export const REASONS = {
+  absent: "Passage introuvable. Cite mot pour mot un extrait contenu dans un seul paragraphe.",
+  ambiguous: 'Passage présent plusieurs fois. Allonge la citation, ou ajoute `before` / `after`.',
+};
 
 /** Transforme la citation de l'agent en ancre, en refusant celles qu'on ne saurait pas placer. */
 export function createAnchor(blocks: Blocks, asked: Partial<Anchor> & { quote: string }): AnchorResult {

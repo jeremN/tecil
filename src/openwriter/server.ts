@@ -1,48 +1,25 @@
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isStatus } from '../core/remark.ts';
+import { isStatus, type Remark } from '../core/remark.ts';
 import { reviewRemarks } from '../core/review.ts';
+import { registerChat } from './chat.ts';
 import { plain, readBlocks } from './compact.ts';
-import { isDocId, RemarkStore } from './store.ts';
-
-// Sous-ensemble du contrat de plugins d'OpenWriter 0.53 (server/plugin-types.ts) utilisé ici.
-interface Tool {
-  name: string;
-  handler(args: Record<string, unknown>): Promise<{ content: Array<{ text: string }> }>;
-}
-interface Host {
-  tools(): readonly Tool[];
-  activeDocument(): { docId: string; title: string } | null;
-  documentTitle(docId: string): string | null;
-}
-interface Req {
-  query: Record<string, unknown>;
-  params: Record<string, string>;
-  body: Record<string, unknown> | undefined;
-  on(event: 'close', fn: () => void): void;
-}
-interface Res {
-  status(code: number): Res;
-  json(body: unknown): void;
-  writeHead(code: number, headers: Record<string, string>): void;
-  write(chunk: string): void;
-}
-type Handler = (req: Req, res: Res) => void;
-interface RouteContext {
-  app: { get(path: string, h: Handler): void; post(path: string, h: Handler): void };
-  readonly dataDir: string;
-}
+import { openStream, type Host, type Res, type RouteContext } from './host.ts';
+import { illustrationSettings, illustrationTools, registerIllustrations } from './illustrations.ts';
+import { sourceRoutes, sourceSettings, sourceTools } from './sources.ts';
+import { DocStore, isDocId } from './store.ts';
 
 let context: RouteContext | null = null;
-const store = new RemarkStore(() => {
+const running = (): RouteContext => {
   if (!context) throw new Error('Plugin non démarré');
-  return context.dataDir;
-});
+  return context;
+};
+const store = new DocStore<Remark>('remarques', () => running().dataDir);
 
 const listeners = new Set<Res>();
-function notify(docId: string, added = 0): void {
-  for (const res of listeners) res.write(`data: ${JSON.stringify({ docId, added })}\n\n`);
+function notify(docId: string, added = 0, what: 'remarques' | 'sources' = 'remarques'): void {
+  for (const res of listeners) res.write(`data: ${JSON.stringify({ docId, added, what })}\n\n`);
 }
 
 async function documentBlocks(host: Host, docId: string): Promise<string[]> {
@@ -58,14 +35,17 @@ function targetDoc(host: Host, asked: unknown): string {
   return docId;
 }
 
+const sources = { context: running, notify: (docId: string, added?: number) => notify(docId, added, 'sources'), targetDoc, documentBlocks };
+
 function routes(ctx: RouteContext): void {
   context = ctx;
+  registerChat(ctx);
+  sourceRoutes(ctx, sources);
+  registerIllustrations(ctx);
 
   ctx.app.get('/api/remarques/events', (req, res) => {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(': ok\n\n');
+    openStream(req, res, () => listeners.delete(res));
     listeners.add(res);
-    req.on('close', () => listeners.delete(res));
   });
 
   ctx.app.get('/api/remarques/:docId', (req, res) => {
@@ -145,6 +125,8 @@ function mcpTools(_config: Record<string, string>, host: Host) {
         return { docId, remarks: remarks.map((r) => ({ id: r.id, kind: r.kind, status: r.status, quote: r.anchor.quote, body: r.body })) };
       },
     },
+    ...sourceTools(host, sources),
+    ...illustrationTools(host, targetDoc),
   ];
 }
 
@@ -152,8 +134,9 @@ export default {
   name: 'openwriter-plugin-tecil',
   version: '0.1.0',
   displayName: 'Tecil',
-  description: "Remarques de relecture posées en marge par l'agent, sans toucher au texte",
+  description: "Remarques en marge, chat avec l'agent, sources, illustrations, et aperçu de l'article sur jeremn.dev et Medium",
   category: 'writing',
+  configSchema: { ...sourceSettings, ...illustrationSettings },
   registerRoutes: routes,
   mcpTools,
   clientModule: { dir: join(dirname(fileURLToPath(import.meta.url)), 'client'), entry: 'remarques.js' },

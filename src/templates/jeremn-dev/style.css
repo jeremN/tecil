@@ -1,0 +1,85 @@
+/* Valeurs relevées dans le dépôt du site : src/styles.css, ArticlePage.astro et le plugin typography de Tailwind.
+   Clair ou sombre suit `color-scheme`, comme sur le site. */
+* { box-sizing: border-box; }
+.page {
+  --ground: light-dark(#faf8f3, #14120e);
+  --surface: light-dark(#ffffff, #1e1b16);
+  --ink: light-dark(#071b46, #f1ece1);
+  --muted: light-dark(#5a6480, #a69c89);
+  --accent: light-dark(#145bff, #759fff);
+  --line: light-dark(#d9dce3, #2b2721);
+  --mono: "Geist Mono Variable", ui-monospace, monospace;
+  --display: "Newsreader Variable", Georgia, serif;
+  background: var(--ground); color: var(--ink); min-height: 100%;
+  font: 16px/1.5 "Geist Variable", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; overflow-wrap: anywhere;
+}
+header, article { max-width: var(--page-width); margin: 0 auto; padding: 0 24px; }
+header { padding-top: 56px; }
+.meta, .reading { margin: 0; font: 12px/1.5 var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.tags::before { content: " · "; }
+header h1 { max-width: 18ch; margin: 16px 0 0; font: 500 36px/1.1 var(--display); letter-spacing: -.025em; text-wrap: balance; }
+header h1 span { position: relative; display: inline-block; }
+header h1 span::after {
+  content: ""; position: absolute; left: 0; bottom: -8px; width: 100%; height: .4em; background: var(--accent);
+  mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 12' fill='none' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M2 6.5C34 3.2 68 2.4 101 3.1c33 .7 66 2.2 97 5.1' stroke-width='1.6'/%3E%3Cpath d='M8 9.6C41 7.4 76 6.9 110 7.4c30 .4 59 1.3 84 2.6' stroke-width='1.1' opacity='.55'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.summary { max-width: 44ch; margin: 32px 0 0; line-height: 1.625; color: var(--muted); }
+.reading { margin-top: 24px; }
+
+article { margin-top: 40px; padding-bottom: 96px; line-height: 1.75; color: color-mix(in srgb, var(--ink) 80%, var(--ground)); counter-reset: section; }
+.body { max-width: 68ch; }
+.body > :first-child { margin-top: 0; }
+.body > :last-child { margin-bottom: 0; }
+p { margin: 1.25em 0; font-size: 17px; line-height: 26px; text-wrap: pretty; }
+.body > p:first-child::first-letter { float: left; margin-right: .09em; padding-top: .02em; font: 600 3.1rem/.78 var(--display); color: var(--ink); }
+h1, h2, h3, h4, h5, h6, strong { color: var(--ink); }
+strong { font-weight: 600; }
+article :is(h1, h2, h3, h4) { text-wrap: balance; }
+article h1 { margin: 0 0 .888889em; font-size: 2.25em; font-weight: 800; line-height: 1.11111; }
+h2 { position: relative; margin: 2em 0 1em; font-size: 1.5em; font-weight: 700; line-height: 1.33333; counter-increment: section; }
+h3 { margin: 1.6em 0 .6em; font-size: 1.25em; font-weight: 600; line-height: 1.6; }
+h4 { margin: 1.5em 0 .5em; font-size: 1em; font-weight: 600; line-height: 1.5; }
+h5, h6 { margin: 0; font-size: 1em; font-weight: 400; }
+:is(h2, h3, h4, hr) + * { margin-top: 0; }
+h2::before { content: counter(section, decimal-leading-zero); display: none; position: absolute; top: .35em; left: -3.25rem; font: 700 12px/1.5 var(--mono); letter-spacing: .08em; color: var(--accent); }
+/* La place de l'ancre « # » que le site ajoute à chaque titre de section. */
+:is(h2, h3)::after { content: "#"; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-left: .4em; color: transparent; }
+a { color: var(--accent); font-weight: 500; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+ul, ol { margin: 1.25em 0; padding-inline-start: 1.625em; }
+:is(ul, ol) :is(ul, ol) { margin: .75em 0; }
+li { margin: .5em 0; padding-inline-start: .375em; }
+ul > li::marker { color: var(--line); }
+ol > li::marker { color: var(--muted); }
+blockquote { margin: 1.6em 0; padding-inline-start: 1em; border-inline-start: .25rem solid var(--accent); color: var(--muted); }
+blockquote p:first-of-type::before { content: "“"; }
+blockquote p:last-of-type::after { content: "”"; }
+code { font-family: var(--mono); }
+:not(pre) > code { padding: .08rem .35rem; border: 1px solid var(--line); border-radius: .3rem; background: var(--surface); font-size: .85em; color: var(--ink); }
+/* Le bandeau de langue est posé en JavaScript sur le site, et Shiki (github-dark) colore le code. */
+pre { position: relative; margin: 2rem 0; padding: .857143em 1.14286em; border: 1px solid var(--line); border-radius: 8px; background: #24292e; color: #e1e4e8; font: 12px/19px var(--mono); overflow-x: auto; }
+pre::before { content: attr(data-language) " "; display: block; margin: -.857143em -1.14286em .857143em; padding: 0 .8rem; border-bottom: 1px solid #30363d; font: 12px/58px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #8b949e; }
+hr { margin: 3em 0; border: 0; border-top: 1px solid var(--line); }
+img { display: block; max-width: 100%; height: auto; margin: 2em 0; }
+table { width: 100%; margin: 2em 0; border-collapse: collapse; font-size: .875em; line-height: 1.71429; }
+th, td { padding: .571429em; text-align: start; vertical-align: baseline; }
+:is(th, td):first-child { padding-inline-start: 0; }
+:is(th, td):last-child { padding-inline-end: 0; }
+th { padding-top: 0; font-weight: 600; color: var(--ink); vertical-align: bottom; }
+thead, tbody tr:not(:last-child) { border-bottom: 1px solid var(--line); }
+.task { list-style: none; }
+.note { color: var(--accent); }
+.notes { margin-top: 3em; font-size: .875em; }
+
+@container (min-width: 40rem) {
+  header { padding-top: 88px; }
+  header h1 { font-size: 48px; }
+}
+@container (min-width: 63rem) {
+  h2::before { display: block; }
+}
+@container (min-width: 64rem) {
+  p { font-size: 16px; line-height: 27px; }
+  pre { font-size: 13px; line-height: 22px; }
+}
