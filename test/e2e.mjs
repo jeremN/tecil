@@ -288,7 +288,9 @@ try {
   await editor.locator('h2 + img').waitFor();
   await until(async () => /!\[Le personnage lit un journal à la loupe\.\]\(\/_images\/tecil-/.test(readFileSync(mdFile(), 'utf8')), 'image enregistrée');
   if (captures) await page.screenshot({ path: join(captures, 'illustrations.png') });
+  // À l'enregistrement, OpenWriter peut renuméroter un bloc réécrit par l'agent : il compte alors pour une annulation.
   await editor.press('ControlOrMeta+z');
+  if (await editor.locator('h2 + img').count()) await editor.press('ControlOrMeta+z');
   await editor.locator('h2 + img').waitFor({ state: 'detached' });
   ok('insérée sous le bloc du curseur, enregistrée, annulable');
 
