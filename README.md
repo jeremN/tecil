@@ -1,10 +1,11 @@
 # Tecil
 
 Atelier d'écriture au-dessus d'[OpenWriter](https://github.com/travsteward/openwriter), sous forme de plugin.
-Trois modules :
+Quatre modules :
 
 - **les remarques en marge** : l'agent relit et commente, il ne touche pas au texte ;
 - **le chat** : une conversation par article, avec Claude Code, à côté du texte ;
+- **les sources** : tirées de tes notes d'abord, du web ensuite, et rattachées à la phrase qu'elles appuient ;
 - **l'aperçu** : l'article tel qu'il sortira sur jeremn.dev ou Medium, avec ce qui cassera ou se perdra.
 
 ## Installer
@@ -34,9 +35,10 @@ Pour l'aperçu, ouvre l'onglet **Aperçu** (l'œil) dans le panneau de droite.
 | `src/ui` | Panneaux React, pilotés uniquement par leurs props | Non |
 | `src/templates` | Une destination par dossier : réglages, CSS, règles | Non |
 | `src/agent` | Lance Claude Code et lit sa réponse | Non |
+| `src/vault` | Lit le second brain | Non |
 | `src/openwriter` | Outils MCP, routes, stockage, surlignage, lecture du document | Oui |
 
-Un test vérifie que `core`, `ui`, `templates` et `agent` n'en dépendent pas.
+Un test vérifie que `core`, `ui`, `templates`, `agent` et `vault` n'en dépendent pas.
 
 - **Outils MCP** : `add_remarks` (pose des remarques `fond`, `style` ou `source`) et `list_remarks` (avec leur statut, pour que l'agent ne répète pas ce que tu as ignoré).
 - **Ancrage** : citation exacte, départagée par le contexte, puis rapprochement approximatif si le passage a bougé de moins de 30 %. Au-delà, la remarque reste dans le panneau, marquée « Passage réécrit ou supprimé ».
@@ -49,9 +51,21 @@ de ton abonnement ([aide](https://support.claude.com/en/articles/15036540-use-th
 C'est une conversation à part, elle ne voit pas celle du terminal.
 
 - **Passage** : sélectionne du texte dans l'article, il part avec ton message.
-- **Ce que l'agent peut faire** : chercher et lire sur le web, lire tes documents OpenWriter, poser des remarques, proposer des modifications à valider. Il n'a ni terminal ni accès aux fichiers, et les outils d'OpenWriter qui publient, envoient ou suppriment lui sont cachés. La liste est dans `src/openwriter/chat.ts` (`STEPS`), avec ses consignes (`SYSTEM`).
+- **Ce que l'agent peut faire** : chercher dans ton second brain et sur le web, lire tes documents OpenWriter, rattacher des sources, poser des remarques, proposer des modifications à valider. Il n'a ni terminal ni accès aux autres fichiers, et les outils d'OpenWriter qui publient, envoient ou suppriment lui sont cachés. La liste est dans `src/openwriter/chat.ts` (`STEPS`), avec ses consignes (`SYSTEM`).
 - **Stockage** : `_tecil/chat/<docId>.json`, dans le dossier du profil. « Nouvelle conversation » garde l'ancienne à côté, datée.
 - **Claude Code introuvable** : donne son chemin dans la variable `TECIL_CLAUDE`.
+
+## Les sources
+
+« Trouve des sources pour cet article, d'abord dans mes notes », dans le chat ou dans le terminal.
+Les phrases sourcées sont sur fond vert, et l'onglet **Sources** (le livre) donne pour chacune le passage qui l'appuie.
+
+- **Second brain** : `~/Documents/Second-Brain` par défaut. Autre dossier : Settings > Plugins > Tecil. Tecil le lit, sans jamais y écrire.
+- **Dossiers laissés de côté** : `2-Areas` par défaut, parce que l'agent va aussi sur le web et qu'une page piégée pourrait chercher à lui faire sortir tes notes. Même endroit pour changer la liste, ou `aucun` pour tout ouvrir. Dans le terminal, Claude Code peut toujours lire ces dossiers par ses propres outils.
+- **Recherche** : par mots, sans accents ni pluriels. L'agent essaie en français et en anglais.
+- **Vérification** : un extrait de note est refusé s'il n'est pas dans la note. Celui d'une page web n'est pas vérifié, le panneau le rappelle.
+- **Outils MCP** : `search_notes`, `read_note`, `add_sources`, `list_sources`. Une source que tu retires n'est pas reproposée.
+- **Stockage** : `_tecil/sources/<docId>.json`, dans le dossier du profil. L'article n'est pas modifié : pour y mettre les liens, demande-le dans le chat.
 
 ## L'aperçu
 
@@ -81,6 +95,8 @@ Sources pour Medium : [aide, mise en forme](https://help.medium.com/hc/en-us/art
 
 ## Limites connues
 
+- Sources : la recherche ne trouve pas les synonymes. « Notes d'abord, web ensuite » est une consigne donnée à l'agent, pas un verrou.
+- Sources : si une phrase porte une remarque et une source, le clic ouvre la remarque.
 - Aperçu jeremn.dev : code sans coloration, pas d'illustration d'en-tête, temps de lecture à une minute près.
 - Aperçu Medium : pas comparé à une vraie page, et le collage n'a pas été essayé dans l'éditeur de Medium. L'absence de sous-listes n'est pas documentée par Medium.
 - Si le style de jeremn.dev change, `src/templates/jeremn-dev/style.css` est à mettre à jour à la main.
@@ -91,7 +107,7 @@ Sources pour Medium : [aide, mise en forme](https://help.medium.com/hc/en-us/art
 ## Développer
 
 ```bash
-npm test            # ancrage, tri, lecture du document, templates, chat
+npm test            # ancrage, tri, lecture du document, templates, chat, sources
 npm run typecheck
 npm run e2e         # vrai OpenWriter + client MCP + Chrome, avec un faux Claude Code
 ```

@@ -19,6 +19,17 @@ mkdirSync(installed, { recursive: true });
 cpSync('package.json', join(installed, 'package.json'));
 cpSync('dist', join(installed, 'dist'), { recursive: true });
 
+const brain = join(data, 'Second-Brain');
+const notes = {
+  '3-Resources/AI & Agents/Fiabilité des agents.md': '---\nsource: x-bookmark\n---\n# Fiabilité\n\n- En production, **les tests de résultat** ne voient pas la dérive des agents. [Étude](https://exemple.fr/etude)\n',
+  '3-Resources/Cuisine.md': 'Une recette de tarte.\n',
+  '2-Areas/Santé.md': 'Agents, tests et fiabilité : note privée.\n',
+};
+for (const [path, text] of Object.entries(notes)) {
+  mkdirSync(join(brain, path, '..'), { recursive: true });
+  writeFileSync(join(brain, path), text);
+}
+
 const ARTICLE = `Tester un agent, ce n'est pas tester une fonction.
 
 La plupart des équipes **testent leurs agents** comme du code classique. Elles écrivent une entrée, vérifient une sortie, et passent à la suite.
@@ -51,7 +62,7 @@ async function start() {
     new StdioClientTransport({
       command: process.execPath,
       args: ['node_modules/openwriter/dist/bin/pad.js', '--port', String(PORT), '--no-open'],
-      env: { ...process.env, OW_DATA_DIR: data, TECIL_CLAUDE: resolve('test/fake-claude.mjs') },
+      env: { ...process.env, OW_DATA_DIR: data, TECIL_SECOND_BRAIN: brain, TECIL_CLAUDE: resolve('test/fake-claude.mjs') },
       stderr: 'ignore',
     }),
   );
@@ -78,8 +89,8 @@ try {
   const ok = (label) => console.log(`✓ ${label}`);
 
   const { tools } = await client.listTools();
-  for (const t of ['add_remarks', 'list_remarks']) assert(tools.some((x) => x.name === t), t);
-  ok("l'agent voit les deux outils");
+  for (const t of ['add_remarks', 'list_remarks', 'search_notes', 'read_note', 'add_sources', 'list_sources']) assert(tools.some((x) => x.name === t), t);
+  ok("l'agent voit les outils");
 
   await call('create_document', { title: 'Tester ses agents', content_type: 'document' });
   const docId = /\b[0-9a-f]{8}\b/.exec((await call('list_documents')).split('Tester ses agents').join(' '))[0];
@@ -94,7 +105,7 @@ try {
   page.on('console', (m) => m.type() === 'error' && !/api\/mcp-call/.test(m.location().url) && errors.push(m.text()));
   const editor = page.locator('.ProseMirror').first();
   const cards = page.locator('.rq-card');
-  const marked = () => page.locator('.rq-mark').evaluateAll((els) => new Set(els.map((e) => e.dataset.remark)).size);
+  const marked = () => page.locator('.rq-mark').evaluateAll((els) => new Set(els.map((e) => e.dataset.markId)).size);
 
   await page.goto(base);
   await editor.getByText('Tester un agent').waitFor();
@@ -232,6 +243,59 @@ try {
   await page.getByRole('tab', { name: 'Review', exact: true }).click();
   await page.getByText(/^Accept all$/i).first().click();
   await until(async () => /pending: 0/.test(await call('read_pad', { docId })), 'proposition acceptée');
+
+  // ---- Sources ----
+
+  const found = JSON.parse(await call('search_notes', { query: 'fiabilite des agent' }));
+  const [notePath] = Object.keys(notes);
+  assert.deepEqual(found.notes.map((n) => n.path), [notePath]);
+  assert.deepEqual(found.notes[0].urls, ['https://exemple.fr/etude']);
+  assert.deepEqual(found.hidden_folders, ['2-Areas']);
+  for (const path of ['2-Areas/Santé.md', '../config.json']) assert.match(await call('read_note', { path }), /introuvable/);
+  ok('recherche dans le second brain, dossier privé invisible');
+
+  const claim = "C'est ce que 90 % des équipes pensent";
+  const web = { quote: claim, title: 'Enquête 2026', url: 'https://exemple.fr/enquete', excerpt: '90 % des équipes interrogées', why: 'Donne le chiffre, sur 200 équipes.' };
+  const sourced = JSON.parse(
+    await call('add_sources', {
+      docId,
+      sources: [web, { ...web, note: notePath, url: undefined, excerpt: 'une phrase que la note ne contient pas' }, { ...web, url: 'javascript:alert(1)' }, { ...web, quote: 'absent du texte' }],
+    }),
+  );
+  assert.equal(sourced.added.length, 1);
+  assert.deepEqual(sourced.rejected.map((r) => r.index), [1, 2, 3]);
+  ok('extrait inventé, adresse douteuse et phrase absente refusés');
+
+  await tab.click();
+  await input.fill('Trouve des sources');
+  await input.press('Enter');
+  await log.getByText('Une source rattachée').waitFor();
+  assert.match(await replies.last().innerText(), /Cherche dans tes notes : agents fiabilité tests\s+Lit la note « Fiabilité des agents »\s+Rattache des sources/);
+  const sourceMarks = () => page.locator('.sr-mark').evaluateAll((els) => new Set(els.map((e) => e.dataset.markId)).size);
+  await until(async () => (await sourceMarks()) === 2, 'deux phrases sourcées');
+  await page.locator('.sr-mark').last().click();
+  const sources = page.locator('.sr-card');
+  await page.locator('.sr-card[data-active]', { hasText: 'Fiabilité des agents' }).waitFor();
+  assert.equal(await sources.count(), 2);
+  assert.match(await sources.first().innerText(), /90 %[^]*Enquête 2026[^]*à vérifier sur la page/);
+  assert.match(await sources.last().innerText(), /Extrait retrouvé dans ta note/);
+  assert.equal(await sources.last().getByRole('link', { name: 'Ouvrir la note' }).getAttribute('href'), `obsidian://open?path=${encodeURIComponent(join(brain, notePath))}`);
+  assert.match(await page.locator('.sr-brain').innerText(), /^2 notes dans .*Second-Brain\. Laissés de côté : 2-Areas$/);
+  ok('chat → notes → source sur sa phrase, clic dans le texte → carte');
+  if (captures) await page.screenshot({ path: join(captures, 'sources.png') });
+
+  // La même phrase porte aussi une remarque : c'est elle qui répond au clic.
+  await page.locator('.rq-mark[data-kind=source]').first().click();
+  await page.locator('.rq-card[data-kind=source][data-active]').waitFor();
+  await page.getByRole('tab', { name: 'Sources', exact: true }).click();
+  await sources.first().getByText('Retirer').click();
+  await page.getByText('Retirées 1').waitFor();
+  assert.equal(await sourceMarks(), 1);
+  assert.match(await call('add_sources', { docId, sources: [web] }), /a retiré cette source/);
+  await post('/api/plugins/config', { name: NAME, config: { 'second-brain': join(data, 'absent') } });
+  assert.match(await call('search_notes', { query: 'agents' }), /Second brain introuvable/);
+  await post('/api/plugins/config', { name: NAME, config: { 'second-brain': brain } });
+  ok('une source retirée ne revient pas, un dossier absent est expliqué');
 
   await call('create_document', { title: 'Aperçu riche', content_type: 'document' });
   const richId = /\b[0-9a-f]{8}\b/.exec((await call('list_documents')).split('Aperçu riche').join(' '))[0];

@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Placement } from '../core/anchor.ts';
 import { KINDS, type Kind, type Remark, type Status } from '../core/remark.ts';
-
-/** Où en est le passage visé dans le texte affiché. */
-export type Placement = 'exact' | 'edited' | 'lost';
 
 export interface RemarkView extends Remark {
   placement: Placement;
