@@ -342,6 +342,12 @@ try {
   assert.equal(asked[0].references, 3);
   assert.match(asked[0].text, /Style:[^]*Scene to draw:\nLe personnage lit un journal/);
   await until(() => drawings.first().locator('img').evaluate((i) => i.naturalWidth > 0), 'dessin affiché');
+  const corner = await drawings.first().locator('img').evaluate((i) => {
+    const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+    ctx.drawImage(i, 0, 0);
+    return ctx.getImageData(0, 0, 1, 1).data[3];
+  });
+  assert.equal(corner, 0);
   ok('illustration : clé prise en compte sans redémarrer, style et références joints');
 
   // OpenWriter ignore l'éditeur pendant 3 s après une écriture de l'agent, ici la réécriture du chat.
@@ -433,7 +439,15 @@ try {
   await page.getByRole('button', { name: 'jeremn.dev', exact: true }).click();
   await until(fits, 'illustration dans jeremn.dev');
   assert.match(await alerts.innerText(), /1 image locale à copier/);
-  if (captures) await page.screenshot({ path: join(captures, 'apercu-illustration.png') });
+  if (captures) {
+    for (const mode of ['clair', 'sombre']) {
+      if (mode === 'sombre') await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'dark'));
+      await picture.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: join(captures, `apercu-illustration-${mode}.png`) });
+    }
+    await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'light'));
+  }
   await page.getByRole('button', { name: 'Medium', exact: true }).click();
   ok('illustration visible dans les deux aperçus, place marquée dans la copie');
 

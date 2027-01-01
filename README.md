@@ -79,6 +79,7 @@ Tu peux aussi demander un dessin à l'agent : il arrive dans l'onglet, jamais di
 - **Clé** : [crée-la chez Google](https://aistudio.google.com/apikey), avec la facturation active (pas d'offre gratuite pour ce modèle), puis colle-la dans Settings > Plugins > Tecil. OpenWriter l'enregistre en clair dans son `config.json`. Sinon, la variable `GEMINI_API_KEY` est lue.
 - **Prix** : environ 0,034 $ par dessin en 1K fin 2026, et un peu plus pour les références jointes ([tarifs](https://ai.google.dev/gemini-api/docs/pricing)).
 - **Ce qui part chez Google** : la scène, les consignes de style et trois dessins de référence. Pas l'article.
+- **Fond** : blanc chez Gemini, puis rendu transparent par Tecil. Un fin contour crème, invisible sur jeremn.dev en clair, garde l'encre marine lisible en sombre. Si Gemini ne rend pas un fond blanc, l'image reste telle quelle.
 - **Stockage** : les images dans `_images/`, la liste dans `_tecil/illustrations/<docId>.json`. « Retirer » ne vide que la liste, l'image reste sur le disque.
 
 **Changer le style** : tout est dans `src/house-style`. Les consignes et le modèle sont dans `index.ts`, et les PNG de `references/` comptent autant qu'elles : ce sont des dessins publiés sur jeremn.dev.

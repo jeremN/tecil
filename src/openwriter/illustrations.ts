@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { drawWithGemini } from '../agent/gemini.ts';
+import { withoutBackground } from '../agent/transparent.ts';
 import { RATIOS, readRequest, toDrawingPrompt, type Illustration, type Illustrations, type SceneRequest } from '../core/illustration.ts';
 import { MODEL, REFERENCES, RULES } from '../house-style/index.ts';
 import { openStream, savedSettings, type Host, type Res, type RouteContext } from './host.ts';
@@ -45,7 +46,7 @@ function start(docId: string, { scene, alt, ratio }: SceneRequest): Promise<Illu
   send(file);
 
   const work = async (): Promise<Illustration> => {
-    const { bytes, extension } = await drawWithGemini({ apiKey: key, model: MODEL, prompt: toDrawingPrompt(RULES, scene), references: REFERENCES, ratio });
+    const { bytes, extension } = withoutBackground(await drawWithGemini({ apiKey: key, model: MODEL, prompt: toDrawingPrompt(RULES, scene), references: REFERENCES, ratio }));
     const id = randomUUID().slice(0, 8);
     const name = `tecil-${id}.${extension}`;
     mkdirSync(images, { recursive: true });
