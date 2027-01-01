@@ -1,4 +1,4 @@
-import { createAnchor, type Blocks } from './anchor.ts';
+import { createAnchor, REASONS, type Blocks } from './anchor.ts';
 import { isKind, KINDS, type Remark } from './remark.ts';
 
 export interface Rejection {
@@ -7,11 +7,6 @@ export interface Rejection {
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
-
-const REASONS = {
-  absent: "Passage introuvable. Cite mot pour mot un extrait contenu dans un seul paragraphe.",
-  ambiguous: 'Passage présent plusieurs fois. Allonge la citation, ou ajoute `before` / `after`.',
-};
 
 /** Trie les remarques proposées par l'agent : celles qu'on sait placer, et pourquoi les autres sont refusées. */
 export function reviewRemarks(

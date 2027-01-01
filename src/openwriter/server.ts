@@ -1,22 +1,24 @@
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isStatus } from '../core/remark.ts';
+import { isStatus, type Remark } from '../core/remark.ts';
 import { reviewRemarks } from '../core/review.ts';
 import { registerChat } from './chat.ts';
 import { plain, readBlocks } from './compact.ts';
 import { openStream, type Host, type Res, type RouteContext } from './host.ts';
-import { isDocId, RemarkStore } from './store.ts';
+import { sourceRoutes, sourceSettings, sourceTools } from './sources.ts';
+import { DocStore, isDocId } from './store.ts';
 
 let context: RouteContext | null = null;
-const store = new RemarkStore(() => {
+const running = (): RouteContext => {
   if (!context) throw new Error('Plugin non démarré');
-  return context.dataDir;
-});
+  return context;
+};
+const store = new DocStore<Remark>('remarques', () => running().dataDir);
 
 const listeners = new Set<Res>();
-function notify(docId: string, added = 0): void {
-  for (const res of listeners) res.write(`data: ${JSON.stringify({ docId, added })}\n\n`);
+function notify(docId: string, added = 0, what: 'remarques' | 'sources' = 'remarques'): void {
+  for (const res of listeners) res.write(`data: ${JSON.stringify({ docId, added, what })}\n\n`);
 }
 
 async function documentBlocks(host: Host, docId: string): Promise<string[]> {
@@ -32,9 +34,12 @@ function targetDoc(host: Host, asked: unknown): string {
   return docId;
 }
 
+const sources = { context: running, notify: (docId: string, added?: number) => notify(docId, added, 'sources'), targetDoc, documentBlocks };
+
 function routes(ctx: RouteContext): void {
   context = ctx;
   registerChat(ctx);
+  sourceRoutes(ctx, sources);
 
   ctx.app.get('/api/remarques/events', (req, res) => {
     openStream(req, res, () => listeners.delete(res));
@@ -118,6 +123,7 @@ function mcpTools(_config: Record<string, string>, host: Host) {
         return { docId, remarks: remarks.map((r) => ({ id: r.id, kind: r.kind, status: r.status, quote: r.anchor.quote, body: r.body })) };
       },
     },
+    ...sourceTools(host, sources),
   ];
 }
 
@@ -125,8 +131,9 @@ export default {
   name: 'openwriter-plugin-tecil',
   version: '0.1.0',
   displayName: 'Tecil',
-  description: "Remarques de relecture en marge, chat avec l'agent, et aperçu de l'article sur jeremn.dev et Medium",
+  description: "Remarques en marge, chat avec l'agent, sources, et aperçu de l'article sur jeremn.dev et Medium",
   category: 'writing',
+  configSchema: sourceSettings,
   registerRoutes: routes,
   mcpTools,
   clientModule: { dir: join(dirname(fileURLToPath(import.meta.url)), 'client'), entry: 'remarques.js' },

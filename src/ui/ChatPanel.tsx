@@ -16,7 +16,7 @@ export interface ChatPanelProps extends Chat {
   onReset(): void;
 }
 
-const IDEAS = ['Relis cet article et pose tes remarques en marge.', 'Quelles affirmations manquent de source ? Cherche-en.', 'Propose-moi trois titres.'];
+const IDEAS = ['Relis cet article et pose tes remarques en marge.', 'Trouve des sources pour cet article, d’abord dans mes notes.', 'Propose-moi trois titres.'];
 
 export function ChatPanel({ ready, messages, running, draft, quote, onDraft, onDropQuote, onSend, onStop, onReset }: ChatPanelProps) {
   const log = useRef<HTMLDivElement>(null);
