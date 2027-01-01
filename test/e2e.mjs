@@ -413,6 +413,30 @@ try {
   await preview.getByText('Vraiment.').waitFor();
   ok("l'aperçu suit la frappe");
 
+  // Une illustration doit tenir dans les deux aperçus, et laisser sa place dans la copie.
+  await page.getByRole('tab', { name: 'Illustrations', exact: true }).click();
+  await scene.fill('Le personnage trie des outils.');
+  await page.getByRole('button', { name: 'Dessiner' }).click();
+  await drawings.first().waitFor();
+  await editor.getByText('Un aperçu fidèle').click();
+  await drawings.first().getByRole('button', { name: 'Insérer' }).click();
+  await editor.locator('p + img').waitFor();
+  await page.getByRole('tab', { name: 'Aperçu', exact: true }).click();
+  const picture = preview.locator('img[alt="Le personnage trie des outils."]');
+  const fits = () => picture.evaluate((i) => i.naturalWidth > 0 && i.getBoundingClientRect().right <= i.getRootNode().host.getBoundingClientRect().right);
+  await picture.waitFor();
+  await until(fits, 'illustration dans Medium');
+  assert.match(await alerts.innerText(), /1 image à ajouter à la main/);
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  await page.getByRole('button', { name: 'Copier pour Medium' }).click();
+  await until(() => page.evaluate(async () => (await navigator.clipboard.readText()).includes('[Image : Le personnage trie des outils.]')), 'place marquée dans la copie');
+  await page.getByRole('button', { name: 'jeremn.dev', exact: true }).click();
+  await until(fits, 'illustration dans jeremn.dev');
+  assert.match(await alerts.innerText(), /1 image locale à copier/);
+  if (captures) await page.screenshot({ path: join(captures, 'apercu-illustration.png') });
+  await page.getByRole('button', { name: 'Medium', exact: true }).click();
+  ok('illustration visible dans les deux aperçus, place marquée dans la copie');
+
   await page.getByRole('button', { name: 'Agrandir' }).click();
   const large = page.locator('.ap-dialog .ap-page');
   await large.waitFor();

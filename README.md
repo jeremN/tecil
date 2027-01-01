@@ -1,7 +1,7 @@
 # Tecil
 
 Atelier d'écriture au-dessus d'[OpenWriter](https://github.com/travsteward/openwriter), sous forme de plugin.
-Quatre modules :
+Cinq modules :
 
 - **les remarques en marge** : l'agent relit et commente, il ne touche pas au texte ;
 - **le chat** : une conversation par article, avec Claude Code, à côté du texte ;
@@ -26,6 +26,7 @@ Lance Claude Code, ouvre http://localhost:5050, active **Tecil** dans Settings >
 
 Ensuite, article ouvert : « Relis cet article et pose tes remarques en marge. »
 Tu peux aussi le demander dans l'onglet **Chat** (la bulle) du panneau de droite.
+Pour mettre à jour, `git pull`, puis les deux dernières commandes, puis redémarre Claude Code.
 Pour les illustrations, il faut une clé Gemini : voir [plus bas](#les-illustrations).
 Pour l'aperçu, ouvre l'onglet **Aperçu** (l'œil) dans le panneau de droite.
 
@@ -43,7 +44,7 @@ Pour l'aperçu, ouvre l'onglet **Aperçu** (l'œil) dans le panneau de droite.
 
 Un test vérifie que `core`, `ui`, `templates`, `house-style`, `agent` et `vault` n'en dépendent pas.
 
-- **Outils MCP** : `add_remarks` (pose des remarques `fond`, `style` ou `source`) et `list_remarks` (avec leur statut, pour que l'agent ne répète pas ce que tu as ignoré), et `create_illustration`.
+- **Outils MCP** : `add_remarks` (pose des remarques `fond`, `style` ou `source`), `list_remarks` (avec leur statut, pour que l'agent ne répète pas ce que tu as ignoré) et `create_illustration`. Ceux des sources sont [plus bas](#les-sources).
 - **Ancrage** : citation exacte, départagée par le contexte, puis rapprochement approximatif si le passage a bougé de moins de 30 %. Au-delà, la remarque reste dans le panneau, marquée « Passage réécrit ou supprimé ».
 - **Stockage** : un JSON par document dans `_tecil/remarques/`, dans le dossier du profil. Les `.md` ne sont jamais modifiés.
 
@@ -54,7 +55,7 @@ de ton abonnement ([aide](https://support.claude.com/en/articles/15036540-use-th
 C'est une conversation à part, elle ne voit pas celle du terminal.
 
 - **Passage** : sélectionne du texte dans l'article, il part avec ton message.
-- **Ce que l'agent peut faire** : chercher dans ton second brain et sur le web, lire tes documents OpenWriter, rattacher des sources, poser des remarques, proposer des modifications à valider. Il n'a ni terminal ni accès aux autres fichiers, et les outils d'OpenWriter qui publient, envoient ou suppriment lui sont cachés. La liste est dans `src/openwriter/chat.ts` (`STEPS`), avec ses consignes (`SYSTEM`).
+- **Ce que l'agent peut faire** : chercher dans ton second brain et sur le web, lire tes documents OpenWriter, rattacher des sources, poser des remarques, dessiner si tu le demandes, proposer des modifications à valider. Il n'a ni terminal ni accès aux autres fichiers, et les outils d'OpenWriter qui publient, envoient ou suppriment lui sont cachés. La liste est dans `src/openwriter/chat.ts` (`STEPS`), avec ses consignes (`SYSTEM`).
 - **Stockage** : `_tecil/chat/<docId>.json`, dans le dossier du profil. « Nouvelle conversation » garde l'ancienne à côté, datée.
 - **Claude Code introuvable** : donne son chemin dans la variable `TECIL_CLAUDE`.
 

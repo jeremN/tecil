@@ -1,2 +1,4 @@
 /* La barre d'onglets d'OpenWriter coupe ceux qui dépassent, sans moyen de les atteindre : elle passe à la ligne. */
 .rail-icon-strip { flex-wrap: wrap; height: auto; min-height: 36px; padding-block: 4px; }
+/* Déjà coupée par la barre d'origine, cette astuce cacherait la seconde ligne d'onglets. */
+.rail-icon-strip .rail-icon-hint { display: none; }
